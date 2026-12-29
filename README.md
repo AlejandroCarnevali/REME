@@ -56,6 +56,9 @@ esta página, está en [`MANUAL.md`](MANUAL.md).
 - El primer usuario es **administrador**, no master. El perfil **master** no se hereda: se
   activa con una credencial firmada por Alejandro Carnevali en **Licencias**. Solo el master
   firmado está exento de pagar licencias.
+- En la pantalla de ingreso, **Crear cuenta** permite que un visitante se registre con nombre,
+  apellidos, correo y contraseña. El alta pública crea un perfil **Contador**: puede cargar
+  datos, ver resultados y activar una licencia; no administra usuarios ni puede hacerse master.
 - Los usuarios, la sesión y los datos viven **solo en este navegador**. El acceso protege la
   interfaz local: no es un servidor de autenticación ni cifra el almacenamiento del equipo.
   Para respaldar el trabajo use **Exportar JSON**; las cuentas no se exportan.
@@ -67,13 +70,18 @@ esta página, está en [`MANUAL.md`](MANUAL.md).
 - Cada **entidad/RIF** y **ejercicio de presentación** requiere una licencia de **USD 40**.
   El comparativo del ejercicio anterior va incluido en esa licencia. Ejemplo: ajustar y
   presentar el ejercicio 2024 de una empresa cuesta USD 40.
-- Sin licencia se pueden cargar y corregir datos en Entidad, Índices, Plan, Fichas y Cartera,
-  pero quedan bloqueados el panel, el flujo, el ajuste, las alertas, el informe y toda
-  impresión o exportación del ejercicio.
+- Sin licencia se pueden descargar la plantilla, cargarla y **ver** el ajuste, los estados y
+  las notas. Quedan bloqueadas la **impresión y las descargas del resultado** (Libro XLSX,
+  Ajustados XLSX, Word, flujo y exportaciones de cartera). La plantilla, el respaldo JSON y el
+  formato de la entidad siguen disponibles.
 - El pago es manual (Pago Móvil, Zelle, USDT o transferencia) y se cancela con bolívares a la
   tasa BCV acordada al emitir la licencia. El administrador genera el código firmado con
   `herramientas/licencias-reme.mjs`; el código guarda RIF, ejercicio, monto USD, tasa BCV y
   monto en bolívares.
+- La **tasa BCV USD/VES** se consulta al abrir el sistema en
+  `https://reme31.vercel.app/api/tasa-bcv`, se cachea y se guarda en el navegador para trabajar
+  sin conexión. La herramienta de emisión también la consulta si no se indica `--tasa-bcv`. El
+  administrador puede cargar una tasa manual de respaldo.
 - Las licencias y la credencial maestra usan **ECDSA P-256**; dentro del producto solo está la
   clave pública. La clave privada se conserva fuera del repositorio y se indica con
   `REME_LICENCIAS_CLAVE`. Sin esa clave no se pueden fabricar códigos válidos.
@@ -82,9 +90,9 @@ esta página, está en [`MANUAL.md`](MANUAL.md).
   servidor habría que reescribir REME como servicio web y renunciar al archivo offline.
 
 ```powershell
-# Licencia de una empresa y ejercicio
+# Licencia de una empresa y ejercicio con la tasa BCV vigente
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' herramientas/licencias-reme.mjs licencia `
-  --rif J-12345678-9 --anio 2024 --tasa-bcv 36,50 --titular "Cliente"
+  --rif J-12345678-9 --anio 2024 --titular "Cliente"
 
 # Credencial maestra de Alejandro
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' herramientas/licencias-reme.mjs maestro `
@@ -340,7 +348,8 @@ El libro generado con **Exportar esta entidad al formato** se puede volver a imp
 
 ## 5. Carga del INPC desde archivo
 
-La aplicación **no consulta el BCV ni necesita un servicio local**. En **Índices INPC**, la
+La aplicación **no consulta el INPC en el BCV ni necesita un servicio local** para cargarlo. La
+única consulta de red es la tasa BCV USD/VES del servicio propio. En **Índices INPC**, la
 tarjeta **Cargar el INPC desde archivo** tiene el botón **Cargar archivo .xls/.xlsx**. Cargue
 el archivo que publica el BCV (por ejemplo, `4_5_7.xls`, Base Diciembre 2007) o un `.xlsx`
 con la hoja del índice.
@@ -449,21 +458,24 @@ ocho diapositivas 1080 × 1350, texto para Instagram y ZIP de descarga.
 
 ```powershell
 cd C:\Users\aleja\Desktop\REA\reme
-& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-reme.mjs        # 149 pruebas
+& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-reme.mjs        # 152 pruebas
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-landing.mjs    # 11 pruebas
 ```
 
-**149 pruebas** que cubren:
+**152 pruebas** que cubren:
 
 - Estructura del archivo (un script, sin dependencias externas, metadatos, impresión).
 - **Acceso local**: creación de una cuenta administradora (sin master automático), ingreso,
-  rechazo de claves, bloqueo, usuarios con roles, credencial maestra firmada, permisos de
-  consulta, contraseñas con PBKDF2-HMAC-SHA256 verificadas contra `node:crypto` y una
-  tolerancia de cuadre de 0,09.
+  rechazo de claves, bloqueo, usuarios con roles, **registro público con nombre, apellidos,
+  correo y contraseña**, credencial maestra firmada, permisos de consulta, contraseñas con
+  PBKDF2-HMAC-SHA256 verificadas contra `node:crypto` y una tolerancia de cuadre de 0,09.
 - **Licencias**: firma ECDSA P-256 verificada con un par de claves efímero, activación por
-  RIF/ejercicio, rechazo de códigos alterados, bloqueo de informe e impresión sin licencia,
-  desbloqueo con licencia válida y exención del master firmado. La suite no contiene la clave
-  privada real ni un código de licencia de producción.
+  RIF/ejercicio, rechazo de códigos alterados, vista del resultado sin licencia, bloqueo de
+  impresión y descargas sin licencia, desbloqueo con licencia válida y exención del master
+  firmado. La suite no contiene la clave privada real ni un código de licencia de producción.
+- **Tasa BCV**: el servicio `/api/tasa-bcv` consulta la fuente oficial con timeout, responde
+  con CORS y cachea; la app guarda la última tasa, muestra el precio de USD 40 en bolívares y
+  permite una tasa manual solo al administrador o master.
 - **ESF comparativo**: totalización de activos (TOTAL ACTIVOS) en el ajustado y en el
   histórico, después de los activos no corrientes.
 - Arranque real del script en un contexto aislado con DOM mínimo.
@@ -500,9 +512,9 @@ cd C:\Users\aleja\Desktop\REA\reme
   7 movimientos de patrimonio, 1 resultado acumulado previo y 227 índices; se verifican la
   ecuación histórica de 2022 a 2024, la depreciación acumulada de apertura y la lectura de
   los encabezados con fórmulas del libro original.
-- **Carga del INPC desde archivo**: la tarjeta de carga reemplaza al servicio BCV (sin
-  `fetch`, sin `127.0.0.1` y sin pedir un servicio local); botón **Cargar archivo
-  .xls/.xlsx** y campo de archivo disponibles.
+- **Carga del INPC desde archivo**: la tarjeta de carga reemplaza al servicio de INPC, sin
+  `127.0.0.1`; botón **Cargar archivo .xls/.xlsx** y campo de archivo disponibles. La única
+  consulta permitida es la tasa BCV del servicio propio.
 - **XLS del BCV en la aplicación**: libro `4_5_7.xls` con 276 filas y 227 meses (dic-2007 a
   oct-2026); carga desde la tarjeta de archivo y verificación del INPC de octubre de 2026 y del
   ancla de diciembre de 2016.
@@ -562,7 +574,8 @@ reme/
 ├─ abrir-reme.cmd                 ← abrir la aplicación
 ├─ construir.mjs                  ← generador del archivo único
 ├─ MANUAL.md                      ← manual de uso completo (imprimible)
-├─ herramientas/                  ← capturas, verificación visual, PDF de ejemplo y prueba de importación
+├─ api/tasa-bcv.mjs               ← servicio de tasa BCV (Vercel, con caché y CORS)
+├─ herramientas/                  ← capturas, verificación visual, emisión de licencias y prueba de importación
 ├─ fuente/                        ← fuentes por partes
 │  ├─ 01-estilos.css
 │  ├─ 02a-motor.js  02b-motor.js  ← cálculo, REME, alertas, notas
@@ -587,9 +600,10 @@ reme/
 │  ├─ 13-manual.js                ← manual de uso integrado
 │  ├─ 14-acceso.js                ← acceso local: usuarios, sesión y roles
 │  ├─ 15-licencias.js             ← licencias firmadas, master y bloqueo por ejercicio
+│  ├─ 16-tasa-bcv.js              ← tasa BCV, caché local y precio en bolívares
 │  └─ plantilla.html
 ├─ marca/                         ← logo financiero, icono y perfil de Instagram
-├─ auditoria/auditar-reme.mjs     ← 149 pruebas del sistema
+├─ auditoria/auditar-reme.mjs     ← 152 pruebas del sistema
 ├─ auditoria/auditar-landing.mjs  ← 11 pruebas de la landing
 ├─ pruebas/                       ← formato de recolección, histórico y ajustado objetivo, XLS del BCV y capturas
 ├─ salida/                        ← XLSX, PDF y Word de ejemplo

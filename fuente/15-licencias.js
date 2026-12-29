@@ -13,7 +13,6 @@ var LICENCIAS_INVALIDAS = 0;
 var MAESTRO_FIRMADO = null;
 var LICENCIA_AVISO = '';
 var LICENCIA_AVISO_TIPO = 'error';
-var LICENCIA_TABS_LIBRES = ['entidad', 'indices', 'plan', 'fichas', 'cartera', 'manual', 'acceso', 'licencias'];
 var LICENCIA_ACCIONES_SALIDA = ['exportar-xlsx', 'exportar-ajustado', 'exportar-word', 'flujo-xlsx',
   'imprimir', 'cartera-exportar', 'cartera-exportar-todo'];
 
@@ -228,8 +227,9 @@ function licenciaActivaEntidad(estado){
   return null;
 }
 function licenciaVistaPermitida(tab){
-  if (licenciaEsMaster() || licenciaActivaEntidad(ESTADO)) return true;
-  return LICENCIA_TABS_LIBRES.indexOf(tab) >= 0;
+  // La consulta y el ajuste son visibles sin licencia. El pago se exige al
+  // descargar, imprimir o exportar el resultado.
+  return true;
 }
 function licenciaAccionPermitida(nombre){
   if (licenciaEsMaster() || licenciaActivaEntidad(ESTADO)) return true;
@@ -293,8 +293,14 @@ function licenciaAvisoHTML(){
     '" style="margin-bottom:14px">' + escapar(LICENCIA_AVISO) + '</div>';
 }
 function licenciaPrecioHTML(){
+  let tasa = '';
+  if (typeof TASA_BCV !== 'undefined' && TASA_BCV.valor > 0){
+    tasa = ' Tasa BCV actual: Bs ' + fmt(TASA_BCV.valor) + ' por USD' +
+      (TASA_BCV.fecha ? ' (' + escapar(TASA_BCV.fecha) + ')' : '') + '.';
+  }
   return '<p class="ayuda"><b>Precio:</b> USD ' + LICENCIA_PRECIO_USD.toFixed(2) +
-    ' por entidad/RIF y ejercicio. El comparativo del ejercicio anterior va incluido. El pago en bolívares se calcula a la tasa BCV acordada al emitir la licencia.</p>';
+    ' por entidad/RIF y ejercicio. El comparativo del ejercicio anterior va incluido.' + tasa +
+    ' El pago en bolívares se calcula a la tasa BCV acordada al emitir la licencia.</p>';
 }
 function licenciaFormularioActivacion(){
   return '<div class="campo"><label for="lic-codigo">Código de licencia firmado</label>' +
@@ -313,7 +319,7 @@ function vistaLicencias(estado, m){
   h += kpi('Ejercicio', anio ? String(anio) : '—', 'Presentación de ' + escapar(emp.nombre || 'la entidad'), '');
   h += kpi('RIF', rif || '—', 'La licencia se ata a este RIF', '');
   h += kpi('Precio', 'USD ' + LICENCIA_PRECIO_USD.toFixed(2), 'Por entidad/RIF y ejercicio', 'oro');
-  h += kpi('Estado', master ? 'Master firmado' : (activa ? 'Licencia activa' : 'Licencia pendiente'), master ? 'Acceso total sin pago' : (activa ? 'Ejercicio habilitado' : 'Ajuste, informe y salida bloqueados'), master || activa ? '' : 'alerta');
+  h += kpi('Estado', master ? 'Master firmado' : (activa ? 'Licencia activa' : 'Licencia pendiente'), master ? 'Acceso total sin pago' : (activa ? 'Ejercicio habilitado' : 'Descarga e impresión bloqueadas'), master || activa ? '' : 'alerta');
   h += '</div>';
 
   h += licenciaAvisoHTML();
@@ -328,18 +334,22 @@ function vistaLicencias(estado, m){
     h += '<p><b>Ejercicio ' + escapar(String(activa.anio)) + ' · RIF ' + escapar(activa.rif) + '</b> habilitado.</p>' +
       '<p class="ayuda">Licencia emitida el ' + escapar(activa.emitida || '—') +
       ' por USD ' + Number(activa.montoUSD).toFixed(2) +
-      (Number(activa.tasaBCV) > 0 ? ' y Bs ' + fmt(Number(activa.bolivares) || 0) + ' a tasa BCV ' + fmt(Number(activa.tasaBCV) || 0) : '') +
+      (Number(activa.tasaBCV) > 0 ? ' y Bs ' + fmt(Number(activa.bolivares) || 0) + ' a tasa BCV ' + fmt(Number(activa.tasaBCV) || 0) +
+        (activa.tasaFecha ? ' (' + escapar(activa.tasaFecha) + ')' : '') +
+        (activa.tasaFuente ? ' · ' + escapar(activa.tasaFuente) : '') : '') +
       '. El comparativo del ejercicio anterior queda incluido.</p>';
   } else {
     h += '<p><b>La licencia del ejercicio ' + (anio || '—') + ' para el RIF ' + (rif || '—') + ' está pendiente.</b></p>' +
-      '<p class="ayuda">Sin esa licencia no se pueden ver los estados ajustados, el flujo, el informe ni imprimir o exportar. ' +
-      'Sí puede cargar y corregir la información en Entidad, Índices, Plan, Fichas y Cartera.</p>' +
+      '<p class="ayuda">Puede ver el ajuste, las notas y los estados sin pagar, y cargar o corregir la información. ' +
+      'Para descargar, imprimir o exportar el resultado de este ejercicio se necesita la licencia.</p>' +
       licenciaPrecioHTML() +
       '<p class="ayuda">Después del pago, el administrador emite un código firmado a este RIF y ejercicio. ' +
       'Péguelo abajo y actívelo. El código no se puede fabricar sin la clave privada del autor.</p>';
   }
   h += '<div class="separador"></div>' + licenciaFormularioActivacion();
   h += '</div></div>';
+
+  if (typeof tasaBcvHTML === 'function') h += tasaBcvHTML();
 
   h += '<div class="card"><header><h3>Licencias guardadas</h3><div class="der">' + pill(String(LICENCIAS.length), 'info') + '</div></header><div class="cuerpo sin">';
   if (!LICENCIAS.length){

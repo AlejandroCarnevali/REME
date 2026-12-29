@@ -67,6 +67,7 @@ function render(){
   if (!cont) return MODELO;
   if (typeof sesionActiva === 'function' && !sesionActiva()){
     cont.innerHTML = vistaAcceso();
+    if (typeof tasaBcvAplicarClase === 'function') tasaBcvAplicarClase();
     if (typeof accesoEnfocar === 'function') accesoEnfocar();
     return MODELO;
   }
@@ -91,6 +92,7 @@ function render(){
     } catch (e) {}
   }
   aplicarSoloLectura(cont);
+  if (typeof tasaBcvAplicarClase === 'function') tasaBcvAplicarClase();
   return MODELO;
 }
 
@@ -113,6 +115,8 @@ function plantillaApp(){
   const estTxt = errs ? errs + ' error(es)' : (warns ? warns + ' advertencia(s)' : 'Sin observaciones');
   const estCls = errs ? 'err' : (warns ? 'warn' : 'ok');
   const entidad = (ESTADO.empresa.nombre || 'Entidad sin nombre');
+  const licPendiente = (typeof licenciaEsMaster === 'function' && typeof licenciaActivaEntidad === 'function') &&
+    !licenciaEsMaster() && !licenciaActivaEntidad(ESTADO);
 
   let h = '<div class="app"><aside class="lateral">' +
     '<div class="marca"><div class="logo">R</div><div><h1>REME</h1>' +
@@ -125,7 +129,7 @@ function plantillaApp(){
 
   h += '<header class="cabecera"><div><h2>' + escapar(tab.nombre) + '</h2>' +
     '<div class="sub">' + escapar(entidad) + (m.cierre ? ' · ejercicios ' + m.anios.join(', ') + ' · unidad de ' + fechaCorta(m.cierre) : '') + '</div></div>' +
-    '<div class="acciones">' + selectorEntidad() + pill(estTxt, estCls) +
+    '<div class="acciones">' + selectorEntidad() + (licPendiente ? pill('Descarga bloqueada', 'oro') : '') + pill(estTxt, estCls) +
     '<button class="btn" data-accion="exportar-xlsx">Libro XLSX</button>' +
     '<button class="btn" data-accion="exportar-ajustado">Ajustados XLSX</button>' +
     '<button class="btn" data-accion="exportar-word">Word</button>' +
@@ -143,7 +147,6 @@ function plantillaApp(){
 
 function vistaActual(){
   const m = MODELO, e = ESTADO;
-  if (typeof licenciaVistaPermitida === 'function' && !licenciaVistaPermitida(TAB)) return vistaBloqueoLicencia();
   switch (TAB){
     case 'panel':   return vistaPanel(e, m);
     case 'flujo':   return vistaFlujo(e, m);
@@ -259,6 +262,7 @@ function accion(nombre, el){
   if (!nombre) return;
   if (typeof accionAcceso === 'function' && accionAcceso(nombre, el)) return;
   if (typeof accionLicencia === 'function' && accionLicencia(nombre, el)) return;
+  if (typeof accionTasaBcv === 'function' && accionTasaBcv(nombre, el)) return;
   if (typeof sesionActiva === 'function' && !sesionActiva()){
     render();
     return;
@@ -905,6 +909,7 @@ function init(){
   if (typeof document === 'undefined' || !document.getElementById('app')) return false;
   if (typeof accesoInit === 'function') accesoInit();
   if (typeof licenciaIniciar === 'function') licenciaIniciar();
+  if (typeof tasaBcvIniciar === 'function') tasaBcvIniciar();
   ESTADO = cargarEstado();
   MODELO = calcular(ESTADO);
   try {
@@ -1033,7 +1038,9 @@ var API = {
   maestroActivar: (typeof maestroActivar !== 'undefined' ? maestroActivar : null),
   licenciaVistaPermitida: (typeof licenciaVistaPermitida !== 'undefined' ? licenciaVistaPermitida : null),
   licenciaAccionPermitida: (typeof licenciaAccionPermitida !== 'undefined' ? licenciaAccionPermitida : null),
-  licenciaEsMaster: (typeof licenciaEsMaster !== 'undefined' ? licenciaEsMaster : null)
+  licenciaEsMaster: (typeof licenciaEsMaster !== 'undefined' ? licenciaEsMaster : null),
+  tasaBcv: (typeof TASA_BCV_API !== 'undefined' ? TASA_BCV_API : null),
+  tasaBcvIniciar: (typeof tasaBcvIniciar !== 'undefined' ? tasaBcvIniciar : null)
 };
 
 if (typeof globalThis !== 'undefined') globalThis.AJUSTE31 = API;

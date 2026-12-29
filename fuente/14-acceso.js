@@ -9,6 +9,7 @@ var CLAVE_SESION = 'ajuste31.sesion.v1';
 var CLAVE_SESION_MAESTRA = 'ajuste31.sesion.maestra.v1';
 var ACCESO = null;
 var SESION_ACCESO = null;
+var ACCESO_REGISTRO = false;
 var ACCESO_AVISO = '';
 var ACCESO_AVISO_TIPO = 'error';
 var ACCESO_DURACION_MS = 12 * 60 * 60 * 1000;
@@ -251,6 +252,24 @@ function accesoValidarNombre(nombre){
   return null;
 }
 
+function accesoValidarApellidos(apellidos){
+  const a = String(apellidos === undefined || apellidos === null ? '' : apellidos).trim();
+  if (!a) return 'Escriba los apellidos del usuario.';
+  if (a.length > 100) return 'Los apellidos son demasiado largos.';
+  return null;
+}
+
+function accesoValidarCorreo(correo){
+  const c = accesoNormalizarUsuario(correo);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) return 'Escriba un correo electrónico válido.';
+  return null;
+}
+
+function accesoNombreCompleto(u){
+  if (!u) return '';
+  return (String(u.nombre || '') + (u.apellidos ? ' ' + u.apellidos : '')).trim();
+}
+
 function accesoValidarClave(clave){
   const c = String(clave === undefined || clave === null ? '' : clave);
   if (c.length < 8) return 'La contraseña debe tener al menos 8 caracteres.';
@@ -266,6 +285,7 @@ function accesoUsuarioDesdeDato(x, i){
   return {
     id: String(o.id || ('u' + i + '_' + Date.now().toString(36))),
     nombre: String(o.nombre || 'Usuario'),
+    apellidos: String(o.apellidos || ''),
     usuario: accesoNormalizarUsuario(o.usuario),
     rol: ROLES_ACCESO[o.rol] ? o.rol : 'lector',
     activo: o.activo !== false,
@@ -326,7 +346,7 @@ function accesoGuardar(){
 
 function accesoPublico(u){
   if (!u) return null;
-  return {id:u.id, nombre:u.nombre, usuario:u.usuario, rol:u.rol, activo:u.activo,
+  return {id:u.id, nombre:u.nombre, apellidos:u.apellidos || '', usuario:u.usuario, rol:u.rol, activo:u.activo,
     maestro:u.maestro, creado:u.creado, ultimoAcceso:u.ultimoAcceso};
 }
 
@@ -463,6 +483,7 @@ function accesoInstalar(datos){
     return {ok:false, error:'La cuenta administradora ya existe. Inicie sesión con ella para crear más usuarios.'};
   }
   const nombre = String(datos.nombre || '').trim();
+  const apellidos = String(datos.apellidos || '').trim();
   const usuario = accesoNormalizarUsuario(datos.usuario);
   const errorN = accesoValidarNombre(nombre);
   if (errorN) return {ok:false, error:errorN};
@@ -476,7 +497,7 @@ function accesoInstalar(datos){
   const sal = accesoHex(accesoAleatorio(16));
   const u = {
     id:'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
-    nombre:nombre, usuario:usuario, rol:'admin', activo:true, maestro:false,
+    nombre:nombre, apellidos:apellidos, usuario:usuario, rol:'admin', activo:true, maestro:false,
     sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
     iteraciones:ACCESO_ITERACIONES, version:1, creado:new Date().toISOString(),
     ultimoAcceso:'', intentos:[]
@@ -489,10 +510,52 @@ function accesoInstalar(datos){
   return {ok:true, usuario:accesoPublico(u)};
 }
 
+function accesoRegistrarPublico(datos){
+  accesoAsegurar();
+  datos = datos || {};
+  if (sesionActiva()) return {ok:false, error:'Cierre la sesión antes de registrar otra cuenta.'};
+  if (!ACCESO.usuarios.length) return {ok:false, error:'Primero debe existir la cuenta administradora.'};
+  const nombre = String(datos.nombre || '').trim();
+  const apellidos = String(datos.apellidos || '').trim();
+  const usuario = accesoNormalizarUsuario(datos.usuario);
+  const errorN = accesoValidarNombre(nombre);
+  if (errorN) return {ok:false, error:errorN};
+  const errorA = accesoValidarApellidos(apellidos);
+  if (errorA) return {ok:false, error:errorA};
+  const errorCorreo = accesoValidarCorreo(usuario);
+  if (errorCorreo) return {ok:false, error:errorCorreo};
+  const errorU = accesoValidarUsuario(usuario);
+  if (errorU) return {ok:false, error:errorU};
+  const errorC = accesoValidarClave(datos.clave);
+  if (errorC) return {ok:false, error:errorC};
+  if (String(datos.clave) !== String(datos.clave2)){
+    return {ok:false, error:'Las dos contraseñas no coinciden.'};
+  }
+  if (ACCESO.usuarios.some(function(u){ return u.usuario === usuario; })){
+    return {ok:false, error:'Ya existe una cuenta con ese correo.'};
+  }
+  const sal = accesoHex(accesoAleatorio(16));
+  const u = {
+    id:'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
+    nombre:nombre, apellidos:apellidos, usuario:usuario, rol:'contador', activo:true, maestro:false,
+    sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
+    iteraciones:ACCESO_ITERACIONES, version:1, creado:new Date().toISOString(),
+    ultimoAcceso:'', intentos:[]
+  };
+  ACCESO.usuarios.push(u);
+  accesoIniciarSesion(u);
+  accesoRegistrar('Se registró como contador', u.usuario, u);
+  accesoGuardar();
+  ACCESO_AVISO = '';
+  ACCESO_REGISTRO = false;
+  return {ok:true, usuario:accesoPublico(u)};
+}
+
 function accesoSalir(){
   const u = accesoUsuarioActual();
   if (u) accesoRegistrar('Cerró sesión', u.usuario, u);
   SESION_ACCESO = null;
+  ACCESO_REGISTRO = false;
   accesoGuardarSesion();
   ACCESO_AVISO = 'Sesión cerrada correctamente.';
   ACCESO_AVISO_TIPO = 'ok';
@@ -555,6 +618,7 @@ function accesoCrearUsuario(datos){
   if (!accesoPuede('usuarios')) return {ok:false, error:'Solo un administrador puede crear usuarios.'};
   datos = datos || {};
   const nombre = String(datos.nombre || '').trim();
+  const apellidos = String(datos.apellidos || '').trim();
   const usuario = accesoNormalizarUsuario(datos.usuario);
   const rol = ROLES_ACCESO[datos.rol] ? datos.rol : null;
   const errorN = accesoValidarNombre(nombre);
@@ -570,7 +634,7 @@ function accesoCrearUsuario(datos){
   const sal = accesoHex(accesoAleatorio(16));
   const u = {
     id:'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
-    nombre:nombre, usuario:usuario, rol:rol, activo:true, maestro:false,
+    nombre:nombre, apellidos:apellidos, usuario:usuario, rol:rol, activo:true, maestro:false,
     sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
     iteraciones:ACCESO_ITERACIONES, version:1, creado:new Date().toISOString(),
     ultimoAcceso:'', intentos:[]
@@ -682,36 +746,59 @@ function accesoSello(){
 function vistaAcceso(){
   accesoAsegurar();
   const instalar = !ACCESO.usuarios.length;
+  const registro = !instalar && ACCESO_REGISTRO;
   let h = '<div class="acceso-fondo"><div class="acceso-caja">';
   h += accesoSello();
-  h += '<span class="acceso-etiqueta">' + (instalar ? 'PRIMER USO' : 'ACCESO LOCAL') + '</span>';
-  h += '<h2>' + (instalar ? 'Cree la cuenta administradora' : 'Ingrese a REME') + '</h2>';
+  h += '<span class="acceso-etiqueta">' + (instalar ? 'PRIMER USO' : (registro ? 'NUEVA CUENTA' : 'ACCESO LOCAL')) + '</span>';
+  h += '<h2>' + (instalar ? 'Cree la cuenta administradora' : (registro ? 'Cree su cuenta' : 'Ingrese a REME')) + '</h2>';
   h += '<p class="acceso-intro">' + (instalar
     ? 'Esta será la cuenta administradora del sistema. Desde ella podrá crear los demás usuarios y asignarles un rol.'
-    : 'Escriba su usuario y contraseña para continuar. La sesión vence a las 12 horas o al cerrar el navegador.') + '</p>';
+    : (registro
+      ? 'Regístrese con su nombre, apellidos, correo y contraseña. Podrá descargar la plantilla, cargarla y ver el ajuste y las notas. La descarga de los resultados requiere una licencia.'
+      : 'Escriba su correo y contraseña para continuar. La sesión vence a las 12 horas o al cerrar el navegador.')) + '</p>';
   h += accesoAvisoHTML();
   if (instalar){
     h += '<div class="acceso-form">' +
       '<label for="setup-nombre">Nombre completo</label>' +
-      '<input id="setup-nombre" class="inp" autocomplete="name" maxlength="80" value="' + escapar(accesoValor('setup-nombre')) + '" placeholder="Ej.: María Pérez">' +
-      '<label for="setup-usuario">Usuario o correo</label>' +
+      '<input id="setup-nombre" class="inp" autocomplete="given-name" maxlength="80" value="' + escapar(accesoValor('setup-nombre')) + '" placeholder="Ej.: María">' +
+      '<label for="setup-apellidos">Apellidos</label>' +
+      '<input id="setup-apellidos" class="inp" autocomplete="family-name" maxlength="100" value="' + escapar(accesoValor('setup-apellidos')) + '" placeholder="Ej.: Pérez González">' +
+      '<label for="setup-usuario">Correo o usuario</label>' +
       '<input id="setup-usuario" class="inp" autocomplete="username" maxlength="80" value="' + escapar(accesoValor('setup-usuario')) + '" placeholder="Ej.: maria@empresa.com">' +
       '<label for="setup-clave">Contraseña</label>' +
       '<input id="setup-clave" class="inp" type="password" autocomplete="new-password" maxlength="200" placeholder="Al menos 8 caracteres y un número">' +
       '<label for="setup-clave2">Repita la contraseña</label>' +
       '<input id="setup-clave2" class="inp" type="password" autocomplete="new-password" maxlength="200">' +
-      '<button class="btn primario acceso-btn" data-accion="acceso-instalar">Crear cuenta y entrar</button>' +
+      '<button class="btn primario acceso-btn" data-accion="acceso-instalar">Crear cuenta administradora</button>' +
       '</div>';
     h += '<p class="acceso-pista">El perfil <b>master</b> no se hereda: se activa con una credencial firmada por el autor. Esta cuenta administra usuarios y datos, y paga las licencias de cada entidad y ejercicio.</p>';
+  } else if (registro){
+    h += '<div class="acceso-form">' +
+      '<label for="reg-nombre">Nombre</label>' +
+      '<input id="reg-nombre" class="inp" autocomplete="given-name" maxlength="80" value="' + escapar(accesoValor('reg-nombre')) + '">' +
+      '<label for="reg-apellidos">Apellidos</label>' +
+      '<input id="reg-apellidos" class="inp" autocomplete="family-name" maxlength="100" value="' + escapar(accesoValor('reg-apellidos')) + '">' +
+      '<label for="reg-usuario">Correo electrónico</label>' +
+      '<input id="reg-usuario" class="inp" type="email" autocomplete="email" maxlength="80" value="' + escapar(accesoValor('reg-usuario')) + '" placeholder="nombre@empresa.com">' +
+      '<label for="reg-clave">Contraseña</label>' +
+      '<input id="reg-clave" class="inp" type="password" autocomplete="new-password" maxlength="200" placeholder="Al menos 8 caracteres y un número">' +
+      '<label for="reg-clave2">Repita la contraseña</label>' +
+      '<input id="reg-clave2" class="inp" type="password" autocomplete="new-password" maxlength="200">' +
+      '<button class="btn primario acceso-btn" data-accion="acceso-registrar">Crear mi cuenta</button>' +
+      '<button class="btn acceso-btn" data-accion="acceso-volver-login" style="margin-top:8px">Ya tengo cuenta</button>' +
+      '</div>';
+    h += '<p class="acceso-pista">La cuenta creada tendrá el perfil <b>Contador</b>: puede cargar datos, ver resultados y activar una licencia. No administra usuarios ni puede otorgarse el perfil master.</p>';
   } else {
     h += '<div class="acceso-form">' +
-      '<label for="login-usuario">Usuario</label>' +
-      '<input id="login-usuario" class="inp" autocomplete="username" maxlength="80" value="' + escapar(accesoValor('login-usuario')) + '" placeholder="Usuario o correo">' +
+      '<label for="login-usuario">Correo o usuario</label>' +
+      '<input id="login-usuario" class="inp" autocomplete="username" maxlength="80" value="' + escapar(accesoValor('login-usuario')) + '" placeholder="nombre@empresa.com">' +
       '<label for="login-clave">Contraseña</label>' +
       '<input id="login-clave" class="inp" type="password" autocomplete="current-password" maxlength="200">' +
       '<button class="btn primario acceso-btn" data-accion="acceso-login">Entrar</button>' +
       '</div>';
     h += '<p class="acceso-pista">Tras 5 intentos fallidos la cuenta se bloquea 5 minutos. Los usuarios y contraseñas son locales a este navegador; no se envían a ningún servidor.</p>';
+    h += '<div class="acceso-registro-atajo"><span>¿No tiene cuenta?</span> ' +
+      '<button class="btn" data-accion="acceso-registro">Crear cuenta</button></div>';
   }
   h += '<div class="acceso-pie">REME · Sección 31 NIIF para las PYMES · © 2026 Alejandro Carnevali</div>';
   h += '</div></div>';
@@ -723,7 +810,7 @@ function accesoCuentaHTML(){
   if (!u) return '';
   const rol = ROLES_ACCESO[u.rol];
   return '<div class="acceso-cuenta">' +
-    '<div class="acceso-cuenta-nombre">' + escapar(u.nombre) + '</div>' +
+    '<div class="acceso-cuenta-nombre">' + escapar(accesoNombreCompleto(u)) + '</div>' +
     '<div class="acceso-cuenta-usuario">' + escapar(u.usuario) + '</div>' +
     '<div class="acceso-cuenta-rol">' + escapar(rol ? rol.nombre : u.rol) + (u.maestro ? ' · master' : '') + '</div>' +
     '<div class="acceso-cuenta-acciones">' +
@@ -755,7 +842,7 @@ function vistaAccesoApp(){
 
   h += '<div class="card"><header><h3>Mi cuenta</h3><div class="der">' + pill(u.maestro ? 'Master firmado' : 'Usuario', u.maestro ? 'oro' : 'ok') + '</div></header><div class="cuerpo">';
   h += '<div class="acceso-resumen">' +
-    '<div><span>Nombre</span><b>' + escapar(u.nombre) + '</b></div>' +
+    '<div><span>Nombre</span><b>' + escapar(accesoNombreCompleto(u)) + '</b></div>' +
     '<div><span>Usuario</span><b>' + escapar(u.usuario) + '</b></div>' +
     '<div><span>Rol</span><b>' + escapar(rol ? rol.nombre : u.rol) + '</b></div>' +
     '<div><span>Último acceso</span><b>' + escapar(accesoFechaHora(u.ultimoAcceso)) + '</b></div>' +
@@ -773,7 +860,8 @@ function vistaAccesoApp(){
   if (admin){
     h += '<div class="card"><header><h3>Agregar usuario</h3><div class="der">' + pill('Solo administradores', 'info') + '</div></header><div class="cuerpo">';
     h += '<div class="grid2">' +
-      '<div class="campo"><label for="nu-nombre">Nombre completo</label><input id="nu-nombre" class="inp" autocomplete="off" maxlength="80" placeholder="Ej.: Pedro Rojas"></div>' +
+      '<div class="campo"><label for="nu-nombre">Nombre</label><input id="nu-nombre" class="inp" autocomplete="off" maxlength="80" placeholder="Ej.: Pedro"></div>' +
+      '<div class="campo"><label for="nu-apellidos">Apellidos</label><input id="nu-apellidos" class="inp" autocomplete="off" maxlength="100" placeholder="Ej.: Rojas"></div>' +
       '<div class="campo"><label for="nu-usuario">Usuario o correo</label><input id="nu-usuario" class="inp" autocomplete="off" maxlength="80" placeholder="Ej.: pedro@empresa.com"></div>' +
       '<div class="campo"><label for="nu-rol">Rol</label><select id="nu-rol" class="inp">' + accesoOpcionesRol('contador') + '</select></div>' +
       '<div class="campo"><label for="nu-clave">Contraseña inicial</label><input id="nu-clave" class="inp" type="password" autocomplete="new-password" maxlength="200" placeholder="Al menos 8 caracteres y un número"></div>' +
@@ -789,7 +877,7 @@ function vistaAccesoApp(){
       const esActual = x.id === u.id;
       const protegido = x.maestro || esActual;
       h += '<tr>' +
-        '<td><b>' + escapar(x.nombre) + '</b>' + (x.maestro ? ' ' + pill('master firmado', 'oro') : '') + (esActual ? ' ' + pill('sesión actual', 'ok') : '') + '</td>' +
+        '<td><b>' + escapar(accesoNombreCompleto(x)) + '</b>' + (x.maestro ? ' ' + pill('master firmado', 'oro') : '') + (esActual ? ' ' + pill('sesión actual', 'ok') : '') + '</td>' +
         '<td class="mono">' + escapar(x.usuario) + '</td>' +
         '<td>' +
         (protegido
@@ -812,7 +900,7 @@ function vistaAccesoApp(){
     } else {
       h += '<div class="grid2">' +
         '<div class="campo"><label for="cr-usuario">Usuario</label><select id="cr-usuario" class="inp">' +
-        restablecibles.map(function(x){ return '<option value="' + escapar(x.id) + '">' + escapar(x.nombre + ' · ' + x.usuario) + '</option>'; }).join('') +
+        restablecibles.map(function(x){ return '<option value="' + escapar(x.id) + '">' + escapar(accesoNombreCompleto(x) + ' · ' + x.usuario) + '</option>'; }).join('') +
         '</select></div>' +
         '<div class="campo"><label for="cr-clave">Contraseña nueva</label><input id="cr-clave" class="inp" type="password" autocomplete="new-password" maxlength="200" placeholder="Al menos 8 caracteres y un número"></div>' +
         '</div>';
@@ -852,11 +940,34 @@ function accesoAccion(nombre, el){
   switch (nombre){
     case 'acceso-instalar': {
       const r = accesoInstalar({
-        nombre:valor('setup-nombre'), usuario:valor('setup-usuario'),
+        nombre:valor('setup-nombre'), apellidos:valor('setup-apellidos'), usuario:valor('setup-usuario'),
         clave:valor('setup-clave'), clave2:valor('setup-clave2')
       });
       ACCESO_AVISO = r.ok ? '' : r.error;
       ACCESO_AVISO_TIPO = 'error';
+      render();
+      return true;
+    }
+    case 'acceso-registro': {
+      ACCESO_REGISTRO = !!ACCESO && ACCESO.usuarios.length > 0;
+      ACCESO_AVISO = '';
+      render();
+      return true;
+    }
+    case 'acceso-volver-login': {
+      ACCESO_REGISTRO = false;
+      ACCESO_AVISO = '';
+      render();
+      return true;
+    }
+    case 'acceso-registrar': {
+      const r = accesoRegistrarPublico({
+        nombre:valor('reg-nombre'), apellidos:valor('reg-apellidos'), usuario:valor('reg-usuario'),
+        clave:valor('reg-clave'), clave2:valor('reg-clave2')
+      });
+      ACCESO_AVISO = r.ok ? '' : r.error;
+      ACCESO_AVISO_TIPO = 'error';
+      if (r.ok) ACCESO_REGISTRO = false;
       render();
       return true;
     }
@@ -887,10 +998,10 @@ function accesoAccion(nombre, el){
     }
     case 'acceso-crear': {
       const r = accesoCrearUsuario({
-        nombre:valor('nu-nombre'), usuario:valor('nu-usuario'),
+        nombre:valor('nu-nombre'), apellidos:valor('nu-apellidos'), usuario:valor('nu-usuario'),
         rol:valor('nu-rol'), clave:valor('nu-clave')
       });
-      ACCESO_AVISO = r.ok ? 'Usuario «' + r.usuario.nombre + '» creado con el rol ' + ROLES_ACCESO[r.usuario.rol].nombre + '.' : r.error;
+      ACCESO_AVISO = r.ok ? 'Usuario «' + accesoNombreCompleto(r.usuario) + '» creado con el rol ' + ROLES_ACCESO[r.usuario.rol].nombre + '.' : r.error;
       ACCESO_AVISO_TIPO = r.ok ? 'ok' : 'error';
       render();
       return true;
@@ -899,7 +1010,7 @@ function accesoAccion(nombre, el){
       const u = accesoListarUsuarios().filter(function(x){ return x.id === dato('id'); })[0];
       if (!u){ ACCESO_AVISO = 'El usuario no existe.'; ACCESO_AVISO_TIPO = 'error'; render(); return true; }
       const r = accesoActualizarUsuario(u.id, {activo:!u.activo});
-      ACCESO_AVISO = r.ok ? 'Usuario «' + u.nombre + '» ' + (u.activo ? 'desactivado' : 'activado') + '.' : r.error;
+      ACCESO_AVISO = r.ok ? 'Usuario «' + accesoNombreCompleto(u) + '» ' + (u.activo ? 'desactivado' : 'activado') + '.' : r.error;
       ACCESO_AVISO_TIPO = r.ok ? 'ok' : 'error';
       if (r.ok) accesoGuardar();
       render();
@@ -955,7 +1066,7 @@ function accesoTecla(ev){
   if (!ev || ev.key !== 'Enter') return false;
   if (sesionActiva()) return false;
   const instalando = !accesoHayUsuarios();
-  const acc = instalando ? 'acceso-instalar' : 'acceso-login';
+  const acc = instalando ? 'acceso-instalar' : (ACCESO_REGISTRO ? 'acceso-registrar' : 'acceso-login');
   if (typeof document !== 'undefined' && document.querySelector){
     const boton = document.querySelector('[data-accion="' + acc + '"]');
     if (boton){ accesoAccion(acc, boton); return true; }
@@ -971,6 +1082,7 @@ function accionAcceso(nombre, el){
 
 var ACCESO_API = {
   instalar: accesoInstalar,
+  registrar: accesoRegistrarPublico,
   login: accesoLogin,
   salir: accesoSalir,
   actual: accesoActual,

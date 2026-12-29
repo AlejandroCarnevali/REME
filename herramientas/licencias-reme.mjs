@@ -15,17 +15,21 @@ import { fileURLToPath } from 'node:url';
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const CLAVE_POR_DEFECTO = join(AQUI, '..', '..', '_secretos', 'reme-licencias', 'privada.pem');
 const CLAVE = process.env.REME_LICENCIAS_CLAVE || CLAVE_POR_DEFECTO;
+const TASA_URL = process.env.REME_TASA_BCV_URL || 'https://reme31.vercel.app/api/tasa-bcv';
 const PRECIO_USD = 40;
 
 function uso(msg) {
   if (msg) console.error('Error: ' + msg);
   console.error(`
 Uso:
-  node herramientas/licencias-reme.mjs licencia --rif J-12345678-9 --anio 2024 --tasa-bcv 36,50 [--monto-usd 40] [--titular "Cliente"] [--nota "Pago Móvil 123"]
+  node herramientas/licencias-reme.mjs licencia --rif J-12345678-9 --anio 2024 [--tasa-bcv 36,50] [--monto-usd 40] [--titular "Cliente"] [--nota "Pago Móvil 123"]
   node herramientas/licencias-reme.mjs maestro [--titular "Alejandro Carnevali"] [--usuario cliente@empresa.com] [--usuario-id u...]
-  node herramientas/licencias-reme.mjs precio --tasa-bcv 36,50 [--monto-usd 40]
+  node herramientas/licencias-reme.mjs precio [--tasa-bcv 36,50] [--monto-usd 40]
 
-Variable opcional: REME_LICENCIAS_CLAVE = ruta absoluta a la clave privada PKCS8 PEM.
+Si omite --tasa-bcv, se consulta la tasa BCV vigente en el servicio de REME.
+Variables opcionales:
+  REME_LICENCIAS_CLAVE = ruta absoluta a la clave privada PKCS8 PEM.
+  REME_TASA_BCV_URL = URL del servicio de tasa BCV (por defecto https://reme31.vercel.app/api/tasa-bcv).
 `);
   process.exit(1);
 }
@@ -57,6 +61,23 @@ function anioValido(valor) {
   if (!Number.isInteger(y) || y < 2000 || y > 2100) uso('Indique un ejercicio válido con --anio (2000-2100).');
   return y;
 }
+async function obtenerTasaBcv() {
+  try {
+    const respuesta = await fetch(TASA_URL, { headers:{ accept:'application/json' } });
+    if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
+    const datos = await respuesta.json();
+    const valor = Number(datos && datos.valor);
+    if (!Number.isFinite(valor) || valor <= 0 || valor >= 1e7) throw new Error('Respuesta sin tasa válida');
+    return {
+      valor: Math.round(valor * 10000) / 10000,
+      fecha: datos.fecha ? String(datos.fecha) : '',
+      fuente: datos.fuente ? String(datos.fuente) : 'BCV'
+    };
+  } catch (error) {
+    uso('No se pudo obtener la tasa BCV automáticamente (' + (error && error.message ? error.message : error) +
+      '). Indique --tasa-bcv o revise REME_TASA_BCV_URL.');
+  }
+}
 function leerClave() {
   if (!existsSync(CLAVE)) {
     uso('No se encontró la clave privada en ' + CLAVE + '. Configure REME_LICENCIAS_CLAVE.');
@@ -76,7 +97,7 @@ function registrar(nombre, linea) {
 
 const orden = process.argv[2] || '';
 if (orden === 'precio') {
-  const tasa = numero(arg('tasa-bcv'), 'tasa-bcv');
+  const tasa = arg('tasa-bcv') ? numero(arg('tasa-bcv'), 'tasa-bcv') : (await obtenerTasaBcv()).valor;
   const monto = arg('monto-usd') ? numero(arg('monto-usd'), 'monto-usd') : PRECIO_USD;
   const bolivares = Math.round(monto * tasa * 100) / 100;
   console.log('USD ' + monto.toFixed(2) + ' × Bs ' + tasa.toFixed(2) + ' = Bs ' + bolivares.toLocaleString('es-VE', { minimumFractionDigits:2, maximumFractionDigits:2 }));
@@ -103,13 +124,16 @@ if (orden === 'maestro') {
 if (orden === 'licencia') {
   const rif = normalizarRif(arg('rif'));
   const anio = anioValido(arg('anio'));
-  const tasa = numero(arg('tasa-bcv'), 'tasa-bcv');
+  const automatica = !arg('tasa-bcv') ? await obtenerTasaBcv() : null;
+  const tasa = automatica ? automatica.valor : numero(arg('tasa-bcv'), 'tasa-bcv');
   const monto = arg('monto-usd') ? numero(arg('monto-usd'), 'monto-usd') : PRECIO_USD;
   const bolivares = Math.round(monto * tasa * 100) / 100;
   const payload = {
     v: 1, tipo: 'LICENCIA', rif, anio,
     montoUSD: Math.round(monto * 100) / 100,
-    tasaBCV: tasa, bolivares, titular: arg('titular') || '',
+    tasaBCV: tasa, bolivares, tasaFecha: automatica ? automatica.fecha : '',
+    tasaFuente: automatica ? automatica.fuente : 'Tasa indicada al emitir',
+    titular: arg('titular') || '',
     nota: arg('nota') || '', emitida: new Date().toISOString().slice(0, 10),
     id: randomBytes(6).toString('hex')
   };

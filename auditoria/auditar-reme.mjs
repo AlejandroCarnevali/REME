@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
 import { generateKeyPairSync, pbkdf2Sync, sign } from 'node:crypto';
+import tasaBcvHandler from '../api/tasa-bcv.mjs';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const RUTA = join(aqui, '..', 'reme.html');
@@ -60,16 +61,46 @@ prueba('El archivo es un HTML completo', () => {
   afirmar(html.length > 100000, 'El archivo es demasiado pequeño: ' + html.length);
 });
 
-prueba('Tiene un solo bloque de script y ninguna dependencia externa', () => {
+prueba('Tiene un solo bloque de script y solo consulta la tasa BCV en el servicio propio', () => {
   const bloques = html.match(/<script[\s\S]*?<\/script>/g) || [];
   igual(bloques.length, 1, 'Cantidad de bloques <script>');
   afirmar(bloques[0].indexOf('src=') < 0, 'El script carga un archivo externo');
   noContiene(html, '<link', 'No debe haber hojas de estilo externas');
   noContiene(html, 'XMLHttpRequest', 'No debe usar XMLHttpRequest');
   noContiene(html, 'import(', 'No debe usar import()');
-  noContiene(html, 'https://', 'No debe apuntar a ningún servicio externo');
-  noContiene(html, 'fetch(', 'No debe consultar servicios externos');
   noContiene(html, '127.0.0.1', 'No debe apuntar a un servicio local');
+  const urls = html.match(/https:\/\/[^\s"'<>]+/g) || [];
+  const ajenas = urls.filter((u) => u !== 'https://reme31.vercel.app/api/tasa-bcv');
+  igual(ajenas.length, 0, 'Solo la tasa BCV puede salir al servicio propio: ' + ajenas.join(', '));
+  contiene(html, 'https://reme31.vercel.app/api/tasa-bcv', 'Endpoint de tasa BCV');
+  contiene(html, 'fetch(url', 'Consulta de la tasa BCV');
+});
+
+prueba('El servicio de tasa BCV consulta fuentes oficiales, cachea y responde con CORS', async () => {
+  const original = globalThis.fetch;
+  const llamadas = [];
+  globalThis.fetch = async (url) => {
+    llamadas.push(String(url));
+    return { ok:true, json:async () => ({ promedio:36.5, fechaActualizacion:'2026-12-29T18:00:00-04:00' }) };
+  };
+  try {
+    const cabeceras = {};
+    let cuerpo = '';
+    const res = {
+      statusCode:0,
+      setHeader(k, v){ cabeceras[String(k).toLowerCase()] = v; },
+      end(x){ cuerpo = x ? String(x) : ''; }
+    };
+    await tasaBcvHandler({ method:'GET' }, res);
+    igual(res.statusCode, 200, 'Debe responder 200');
+    igual(cabeceras['access-control-allow-origin'], '*', 'CORS');
+    const datos = JSON.parse(cuerpo);
+    afirmar(datos.ok && datos.valor === 36.5, 'Debe devolver 36,5');
+    afirmar(datos.fuente && datos.fecha, 'Debe informar fuente y fecha');
+    afirmar(llamadas.some(u => u.indexOf('ve.dolarapi.com') >= 0), 'Debe consultar la fuente BCV');
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 
 prueba('Tiene metadatos, estilos y estilos de impresión', () => {
@@ -197,14 +228,18 @@ prueba('El primer acceso crea una cuenta administradora, no un master automátic
   contiene(app.innerHTML, 'Acceso y usuarios', 'Debe mostrar el menú de acceso');
 });
 
-prueba('Sin licencia el ajuste y la impresión quedan bloqueados', () => {
-  contiene(A.generate('notas'), 'Licencia requerida', 'El informe debe mostrar el bloqueo de licencia');
+prueba('Sin licencia se puede ver el ajuste pero no descargar ni imprimir', () => {
+  contiene(A.generate('notas'), 'ESTADOS DE SITUACIÓN FINANCIERA', 'El informe debe verse sin licencia');
+  noContiene(A.generate('notas'), 'Licencia requerida', 'La vista no debe quedar bloqueada');
+  igual(A.licenciaVistaPermitida('notas'), true, 'Ver el resultado no requiere licencia');
   igual(A.licenciaAccionPermitida('imprimir'), false, 'La impresión debe estar bloqueada');
   igual(A.licenciaAccionPermitida('exportar-xlsx'), false, 'La exportación debe estar bloqueada');
+  igual(A.licenciaAccionPermitida('exportar-word'), false, 'El Word debe estar bloqueado');
+  igual(A.licenciaAccionPermitida('plantilla-descargar'), true, 'La plantilla debe descargarse gratis');
   contiene(A.generate('entidad'), 'Tolerancia de cuadre', 'La carga de datos debe seguir disponible');
 });
 
-prueba('Una licencia firmada desbloquea el ejercicio por RIF y año', () => {
+prueba('Una licencia firmada habilita la descarga del ejercicio por RIF y año', () => {
   const est = A.getEstado();
   const rif = est.empresa.rif;
   const anio = est.anios[est.anios.length - 1];
@@ -213,8 +248,9 @@ prueba('Una licencia firmada desbloquea el ejercicio por RIF y año', () => {
   const r = A.licenciaActivar(licencia);
   afirmar(r.ok, 'No se pudo activar la licencia: ' + r.error);
   afirmar(A.licenciaEstado().activa, 'La licencia activa debe reconocerse');
-  contiene(A.generate('notas'), 'ESTADOS DE SITUACIÓN FINANCIERA', 'El informe debe desbloquearse');
+  contiene(A.generate('notas'), 'ESTADOS DE SITUACIÓN FINANCIERA', 'El informe debe verse');
   igual(A.licenciaAccionPermitida('imprimir'), true, 'La impresión debe quedar habilitada');
+  igual(A.licenciaAccionPermitida('exportar-xlsx'), true, 'La exportación debe quedar habilitada');
   const alterada = licencia.slice(0, -2) + (licencia.slice(-2) === '00' ? 'ff' : '00');
   afirmar(!A.licenciaActivar(alterada).ok, 'Una licencia alterada debe rechazarse');
 });
@@ -227,6 +263,16 @@ prueba('La credencial maestra firmada convierte la cuenta en master', () => {
   igual(A.accesoActual().maestro, true, 'La cuenta debe ser master');
   igual(A.licenciaEsMaster(), true, 'El master firmado debe quedar exento');
   igual(A.licenciaVistaPermitida('notas'), true, 'El master debe ver cualquier ejercicio');
+});
+
+prueba('La tasa BCV se guarda y alimenta el precio de la licencia', () => {
+  const r = A.tasaBcv.establecer('36,50');
+  afirmar(r.ok, 'No se pudo guardar la tasa: ' + r.error);
+  igualNum(A.tasaBcv.leer().valor, 36.5, 'Tasa guardada');
+  igualNum(A.tasaBcv.precioBs(40), 1460, 'USD 40 a 36,50');
+  const h = A.generate('licencias');
+  contiene(h, 'Tasa BCV del día', 'Debe mostrarse la tarjeta de tasa');
+  contiene(h, '1.460,00', 'Debe mostrar el precio en bolívares');
 });
 
 prueba('Las contraseñas se guardan con PBKDF2-HMAC-SHA256 y no en texto plano', () => {
@@ -271,6 +317,27 @@ prueba('Se crean usuarios con roles distintos y sin duplicados', () => {
   afirmar(!debil.ok, 'Debe rechazar una contraseña débil');
   igual(A.accesoListar().length, 3, 'Tres usuarios registrados');
   afirmar(A.accesoListar().every(u => !('clave' in u) && !('sal' in u)), 'No debe exponer hashes ni sales');
+});
+
+prueba('El registro público crea una cuenta Contador y no la convierte en master', () => {
+  A.accesoSalir();
+  const correoMalo = A.acceso.registrar({ nombre:'Cliente', apellidos:'Prueba', usuario:'cliente.local',
+    clave:'Cliente123', clave2:'Cliente123' });
+  afirmar(!correoMalo.ok, 'Debe rechazar un correo inválido');
+  const sinApellidos = A.acceso.registrar({ nombre:'Cliente', apellidos:'', usuario:'cliente@auditoria.local',
+    clave:'Cliente123', clave2:'Cliente123' });
+  afirmar(!sinApellidos.ok, 'Debe exigir apellidos');
+  const r = A.acceso.registrar({ nombre:'Cliente', apellidos:'Prueba', usuario:'cliente@auditoria.local',
+    clave:'Cliente123', clave2:'Cliente123' });
+  afirmar(r.ok, 'No se pudo registrar el cliente: ' + r.error);
+  igual(A.sesionActiva(), true, 'El registro debe iniciar sesión');
+  igual(A.accesoActual().rol, 'contador', 'Rol del cliente');
+  igual(A.accesoActual().apellidos, 'Prueba', 'Apellidos guardados');
+  igual(A.accesoActual().maestro, false, 'El registro no puede ser master');
+  igual(A.accesoPuede('usuarios'), false, 'El registro no administra usuarios');
+  A.accesoSalir();
+  const admin = A.accesoLogin(ADMIN_USUARIO, ADMIN_CLAVE);
+  afirmar(admin.ok, 'No se pudo volver a la cuenta administradora: ' + admin.error);
 });
 
 prueba('El perfil de consulta no puede editar ni administrar usuarios', () => {
@@ -1536,11 +1603,11 @@ prueba('Cartera: libro consolidado con resumen y estados', () => {
 
 /* ---------------------------------------------------------------- INPC */
 
-prueba('La API local del BCV fue retirada del proyecto', () => {
+prueba('La API local del INPC fue retirada; solo queda la consulta de tasa BCV', () => {
   afirmar(!existsSync(join(aqui, '..', 'servidor')), 'No debe existir reme/servidor');
   afirmar(!existsSync(join(aqui, '..', 'abrir-servicio.cmd')), 'No debe existir reme/abrir-servicio.cmd');
-  noContiene(html, 'fetch(', 'La aplicación no debe consultar servicios');
   noContiene(html, '127.0.0.1', 'La aplicación no debe apuntar a un servicio local');
+  contiene(html, 'https://reme31.vercel.app/api/tasa-bcv', 'La tasa BCV usa el servicio propio');
 });
 
 prueba('Índices: la tarjeta de carga desde archivo reemplaza al servicio BCV', () => {

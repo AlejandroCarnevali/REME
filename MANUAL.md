@@ -6,7 +6,7 @@ Flujo de tres fases · formularios de trabajo · verificación de resultados
 | Dato | Valor |
 |---|---|
 | Producto | REME (`reme.html`) |
-| Versión del motor | 1.10.0 |
+| Versión del motor | 1.11.0 |
 | Autor | Alejandro Carnevali |
 | Marco | VEN-NIF PYME; NIIF para las PYMES (versión 2015); BA VEN-NIF vigentes; Sección 31 «Hiperinflación»; NIC 29 como referencia de reexpresión; NISR 4410 para el informe de preparación |
 | Alcance | Reexpresión de estados financieros, REME, comparativos, notas y alertas |
@@ -100,7 +100,9 @@ desde el archivo `.xls/.xlsx` que publica el BCV.
 El acceso se administra en la pestaña **Acceso y usuarios**. El primer usuario es
 **administrador**, no master: crea los demás usuarios y les asigna un rol. El perfil
 **master** se activa con una credencial firmada por el autor en **Licencias**; no se hereda
-del primer usuario.
+del primer usuario. En la pantalla de ingreso, **Crear cuenta** permite que un visitante se
+registre con su nombre, apellidos, correo y contraseña; el alta pública crea un perfil
+**Contador** y no un administrador ni un master.
 
 | Rol | Puede |
 |---|---|
@@ -129,14 +131,20 @@ seguridad recomendada antes de cualquier cambio grande.
 ### 2.5 Licencias y pago
 
 Cada **entidad/RIF** y **ejercicio de presentación** necesita una licencia de **USD 40**.
-El comparativo del ejercicio anterior queda incluido. Sin licencia se pueden cargar y corregir
-datos, pero no se pueden ver el panel, el flujo, el ajuste, las alertas ni el informe, y se
-bloquean la impresión y todas las exportaciones del ejercicio.
+El comparativo del ejercicio anterior queda incluido. Sin licencia se pueden descargar la
+plantilla, cargarla y **ver** el ajuste, los estados y las notas; quedan bloqueadas la
+**impresión y las descargas del resultado** (Libro XLSX, Ajustados XLSX, Word, flujo y
+exportaciones de cartera). La plantilla y el respaldo JSON siguen disponibles.
 
 El pago es manual (Pago Móvil, Zelle, USDT o transferencia) y se conviene en bolívares a la
 **tasa BCV**. Después del pago, el autor genera con `herramientas/licencias-reme.mjs` un
 código firmado para el RIF y el ejercicio; el código registra el monto USD, la tasa BCV y el
 equivalente en bolívares. El usuario lo pega en **Licencias** y activa el ejercicio.
+
+La **tasa BCV USD/VES** se consulta al abrir el sistema en el servicio de REME, se cachea y se
+guarda en el navegador para trabajar sin conexión. La herramienta de emisión también consulta
+la tasa vigente si no se indica manualmente. El administrador puede cargar una tasa de
+respaldo en **Licencias**. El precio de USD 40 se muestra convertido con la tasa guardada.
 
 La firma es **ECDSA P-256**. El producto solo lleva la clave pública; la privada queda fuera
 del repositorio. La activación del **master** también es una credencial firmada: la cuenta
@@ -508,7 +516,8 @@ la plantilla no trae saldos iniciales de 2021; con el ejercicio 2021 cargado se 
 
 ## 12. Carga del INPC desde archivo
 
-La aplicación no consulta el BCV directamente ni necesita un servicio local. En
+La aplicación no consulta el INPC en el BCV ni necesita un servicio local para cargarlo; la
+única consulta de red es la tasa BCV USD/VES del servicio propio. En
 **Índices INPC**, la tarjeta **Cargar el INPC desde archivo** tiene el botón
 **Cargar archivo .xls/.xlsx**. Cargue el archivo que publica el BCV (por ejemplo,
 `4_5_7.xls`, Base Diciembre 2007) o un `.xlsx` con la hoja del índice.

@@ -79,15 +79,19 @@ function vistaManual(estado, m){
     '<b>Administrador</b> (gestiona usuarios, datos y exportaciones), <b>Contador</b> (edita, reexpresa y exporta) o ' +
     '<b>Consulta</b> (solo lectura y exportación). El <b>master</b> se activa con una credencial firmada por Alejandro Carnevali; no se hereda ' +
     'del primer usuario. La cuenta master no paga licencias y su sesión se conserva abierta en el equipo.</p>' +
+    '<p>En la pantalla de ingreso, <b>Crear cuenta</b> permite que un visitante se registre con nombre, apellidos, correo y contraseña. ' +
+    'El alta pública crea un perfil <b>Contador</b>; no administra usuarios ni puede convertirse en master.</p>' +
     '<p>Las contraseñas se guardan con PBKDF2-HMAC-SHA256 y sal aleatoria, nunca en texto plano. La sesión normal vence a las 12 horas o al ' +
     'cerrar el navegador. Tras 5 intentos fallidos la cuenta se bloquea 5 minutos. Los usuarios, la sesión y los datos viven solo en este ' +
     'navegador: el acceso protege la interfaz local, no sustituye un servidor de autenticación ni cifra el almacenamiento del equipo.</p>' +
     '<h4>Licencias y pago</h4>' +
     '<p>Cada <b>entidad/RIF</b> y <b>ejercicio de presentación</b> requiere una licencia de <b>USD 40</b>; el comparativo del ejercicio ' +
-    'anterior va incluido. Sin licencia se pueden cargar datos, pero quedan bloqueados el panel, el flujo, el ajuste, el informe, la impresión ' +
-    'y las exportaciones. El pago es manual y se conviene en bolívares a la tasa BCV. El autor emite un código firmado (ECDSA P-256) que se ' +
-    'activa en <b>Licencias</b>; el producto solo contiene la clave pública. Es una protección offline: impide falsificar licencias sin la clave ' +
-    'privada, pero un usuario técnico que modifique el HTML podría alterar la comprobación.</p>';
+    'anterior va incluido. Sin licencia se pueden descargar la plantilla, cargarla y <b>ver</b> el ajuste, los estados y las notas; quedan ' +
+    'bloqueadas la impresión y las descargas del resultado. El pago es manual y se conviene en bolívares a la tasa BCV. El autor emite un ' +
+    'código firmado (ECDSA P-256) que se activa en <b>Licencias</b>; el producto solo contiene la clave pública. La tasa BCV USD/VES se consulta ' +
+    'al abrir el sistema en el servicio de REME, se guarda para usar sin conexión y el administrador puede cargar una tasa manual de respaldo. ' +
+    'Es una protección offline: impide falsificar licencias sin la clave privada, pero un usuario técnico que modifique el HTML podría alterar ' +
+    'la comprobación.</p>';
 
   /* 3 */
   h += '<h3>3. La arquitectura de tres fases</h3>';
@@ -257,7 +261,8 @@ function vistaManual(estado, m){
 
   /* 12 */
   h += '<h3>12. Carga del INPC desde archivo</h3>';
-  h += '<p>La aplicación no consulta el BCV directamente ni necesita un servicio local. En <b>Índices INPC</b>, la tarjeta ' +
+  h += '<p>La aplicación no consulta el INPC en el BCV ni necesita un servicio local para cargarlo; la única consulta de red es la tasa ' +
+    'BCV USD/VES del servicio propio. En <b>Índices INPC</b>, la tarjeta ' +
     '<b>Cargar el INPC desde archivo</b> tiene el botón <b>Cargar archivo .xls/.xlsx</b>. Cargue el archivo que publica el BCV ' +
     '(por ejemplo, <span class="mono">4_5_7.xls</span>, Base Diciembre 2007) o un <span class="mono">.xlsx</span> con la hoja del índice.</p>';
   h += '<p>El lector extrae la serie mensual, valida que sea positiva y no decreciente y que coincida con las tres anclas oficiales ' +

@@ -458,6 +458,11 @@ table.estados-informe td{padding:5px 7px}
   @page{size:letter portrait;margin:15mm}
   @page estados{size:A4 landscape;margin:10mm}
   @page informe{size:letter portrait;margin:16mm 15mm}
+  body.sin-licencia .app{display:none!important}
+  body.sin-licencia::before{
+    content:"REME · VISTA SIN LICENCIA · La impresión y descarga del resultado requieren una licencia para este RIF y ejercicio.";
+    display:block;padding:18mm 12mm;font:700 14px/1.5 Georgia,serif;color:#7a2e2e;text-align:center;
+  }
 }
 
 
@@ -497,6 +502,7 @@ table.estados-informe td{padding:5px 7px}
 .acceso-form .inp:focus{outline:2px solid var(--brand3);border-color:var(--brand2)}
 .acceso-btn{width:100%;justify-content:center;padding:10px 14px;margin-top:18px;font-size:13.5px}
 .acceso-pista{margin:16px 0 0;color:var(--muted);font-size:11.5px;line-height:1.55}
+.acceso-registro-atajo{margin-top:16px;padding-top:14px;border-top:1px solid var(--line2);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
 .acceso-pie{margin-top:18px;padding-top:14px;border-top:1px solid var(--line2);color:var(--muted);font-size:10.5px;text-align:center}
 .acceso-cuenta{
   margin-top:auto;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.14);
