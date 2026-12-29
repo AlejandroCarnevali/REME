@@ -143,6 +143,7 @@ function plantillaApp(){
 
 function vistaActual(){
   const m = MODELO, e = ESTADO;
+  if (typeof licenciaVistaPermitida === 'function' && !licenciaVistaPermitida(TAB)) return vistaBloqueoLicencia();
   switch (TAB){
     case 'panel':   return vistaPanel(e, m);
     case 'flujo':   return vistaFlujo(e, m);
@@ -156,6 +157,7 @@ function vistaActual(){
     case 'notas':   return vistaNotas(e, m);
     case 'manual':  return vistaManual(e, m);
     case 'acceso':  return vistaAccesoApp(e, m);
+    case 'licencias': return vistaLicencias(e, m);
     case 'datos':   return vistaDatos(e, m);
     default:        return vistaPanel(e, m);
   }
@@ -256,12 +258,19 @@ function procesarArchivoIndice(archivo){
 function accion(nombre, el){
   if (!nombre) return;
   if (typeof accionAcceso === 'function' && accionAcceso(nombre, el)) return;
+  if (typeof accionLicencia === 'function' && accionLicencia(nombre, el)) return;
   if (typeof sesionActiva === 'function' && !sesionActiva()){
     render();
     return;
   }
   if (typeof accesoPuede === 'function' && !accesoPuede('editar') && ACCIONES_LECTURA.indexOf(nombre) < 0){
     avisar('error', 'Su perfil es de solo consulta. No puede modificar datos, usuarios ni configuración.');
+    render();
+    return;
+  }
+  if (typeof licenciaAccionPermitida === 'function' && !licenciaAccionPermitida(nombre)){
+    avisar('error', 'La licencia del ejercicio activo está pendiente. Active una licencia para imprimir o exportar.');
+    TAB = 'licencias';
     render();
     return;
   }
@@ -895,6 +904,7 @@ function onChange(ev){
 function init(){
   if (typeof document === 'undefined' || !document.getElementById('app')) return false;
   if (typeof accesoInit === 'function') accesoInit();
+  if (typeof licenciaIniciar === 'function') licenciaIniciar();
   ESTADO = cargarEstado();
   MODELO = calcular(ESTADO);
   try {
@@ -1015,7 +1025,15 @@ var API = {
   accesoCambiarClave: (typeof accesoCambiarClave !== 'undefined' ? accesoCambiarClave : null),
   accesoPuede: (typeof accesoPuede !== 'undefined' ? accesoPuede : null),
   sesionActiva: (typeof sesionActiva !== 'undefined' ? sesionActiva : null),
-  accesoHash: (typeof accesoHashClave !== 'undefined' ? accesoHashClave : null)
+  accesoHash: (typeof accesoHashClave !== 'undefined' ? accesoHashClave : null),
+  licencias: (typeof LICENCIAS_API !== 'undefined' ? LICENCIAS_API : null),
+  licenciaIniciar: (typeof licenciaIniciar !== 'undefined' ? licenciaIniciar : null),
+  licenciaActivar: (typeof licenciaActivar !== 'undefined' ? licenciaActivar : null),
+  licenciaEstado: (typeof licenciaEstado !== 'undefined' ? licenciaEstado : null),
+  maestroActivar: (typeof maestroActivar !== 'undefined' ? maestroActivar : null),
+  licenciaVistaPermitida: (typeof licenciaVistaPermitida !== 'undefined' ? licenciaVistaPermitida : null),
+  licenciaAccionPermitida: (typeof licenciaAccionPermitida !== 'undefined' ? licenciaAccionPermitida : null),
+  licenciaEsMaster: (typeof licenciaEsMaster !== 'undefined' ? licenciaEsMaster : null)
 };
 
 if (typeof globalThis !== 'undefined') globalThis.AJUSTE31 = API;

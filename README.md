@@ -27,9 +27,9 @@ esta página, está en [`MANUAL.md`](MANUAL.md).
 ## 1. Cómo empezar
 
 1. Abra `reme.html` (o el acceso directo `abrir-reme.cmd`).
-2. La primera vez cree la **cuenta principal** (administrador) con nombre, usuario o correo y
-   una contraseña de al menos 8 caracteres con un número. La cuenta principal no se desactiva,
-   no pierde el rol administrador y su contraseña solo se cambia desde su propia sesión.
+2. La primera vez cree la **cuenta administradora** con nombre, usuario o correo y una
+   contraseña de al menos 8 caracteres con un número. El perfil **master** no se hereda: se
+   activa después con una credencial firmada por Alejandro Carnevali en **Licencias**.
 3. Entre con su usuario. El sistema arranca con el **caso demostración** del bosquejo
    (Comercializadora Andina, 2017–2020, 11 activos de PPE, 7 movimientos de patrimonio y una
    serie mensual de INPC). Todos los controles están en verde.
@@ -50,13 +50,46 @@ esta página, está en [`MANUAL.md`](MANUAL.md).
 - Roles: **Administrador** (gestiona usuarios, datos y exportaciones), **Contador** (edita,
   reexpresa, exporta y respalda) y **Consulta** (solo lectura y exportación).
 - Las contraseñas se guardan como hash **PBKDF2-HMAC-SHA256** (12.000 iteraciones) con sal
-  aleatoria y nunca en texto plano. La sesión vence a las 12 horas o al cerrar el navegador.
-  Tras 5 intentos fallidos la cuenta se bloquea 5 minutos.
+  aleatoria y nunca en texto plano. La sesión normal vence a las 12 horas o al cerrar el
+  navegador; la del **master firmado** se conserva abierta en el equipo. Tras 5 intentos
+  fallidos la cuenta se bloquea 5 minutos.
+- El primer usuario es **administrador**, no master. El perfil **master** no se hereda: se
+  activa con una credencial firmada por Alejandro Carnevali en **Licencias**. Solo el master
+  firmado está exento de pagar licencias.
 - Los usuarios, la sesión y los datos viven **solo en este navegador**. El acceso protege la
   interfaz local: no es un servidor de autenticación ni cifra el almacenamiento del equipo.
   Para respaldar el trabajo use **Exportar JSON**; las cuentas no se exportan.
 - La **tolerancia de cuadre** parte de **0,09** y no puede configurarse por debajo de ese
   valor. Se aplica a los cuadres del ESF, del flujo de efectivo y de las fases A1–C1.
+
+### 1.2 Licencias y pago
+
+- Cada **entidad/RIF** y **ejercicio de presentación** requiere una licencia de **USD 40**.
+  El comparativo del ejercicio anterior va incluido en esa licencia. Ejemplo: ajustar y
+  presentar el ejercicio 2024 de una empresa cuesta USD 40.
+- Sin licencia se pueden cargar y corregir datos en Entidad, Índices, Plan, Fichas y Cartera,
+  pero quedan bloqueados el panel, el flujo, el ajuste, las alertas, el informe y toda
+  impresión o exportación del ejercicio.
+- El pago es manual (Pago Móvil, Zelle, USDT o transferencia) y se cancela con bolívares a la
+  tasa BCV acordada al emitir la licencia. El administrador genera el código firmado con
+  `herramientas/licencias-reme.mjs`; el código guarda RIF, ejercicio, monto USD, tasa BCV y
+  monto en bolívares.
+- Las licencias y la credencial maestra usan **ECDSA P-256**; dentro del producto solo está la
+  clave pública. La clave privada se conserva fuera del repositorio y se indica con
+  `REME_LICENCIAS_CLAVE`. Sin esa clave no se pueden fabricar códigos válidos.
+- La protección es offline: impide falsificar licencias, pero un usuario con conocimientos
+  técnicos que modifique el HTML podría alterar la comprobación. Para una protección de
+  servidor habría que reescribir REME como servicio web y renunciar al archivo offline.
+
+```powershell
+# Licencia de una empresa y ejercicio
+& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' herramientas/licencias-reme.mjs licencia `
+  --rif J-12345678-9 --anio 2024 --tasa-bcv 36,50 --titular "Cliente"
+
+# Credencial maestra de Alejandro
+& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' herramientas/licencias-reme.mjs maestro `
+  --titular "Alejandro Carnevali"
+```
 
 ---
 
@@ -416,16 +449,23 @@ ocho diapositivas 1080 × 1350, texto para Instagram y ZIP de descarga.
 
 ```powershell
 cd C:\Users\aleja\Desktop\REA\reme
-& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-reme.mjs        # 144 pruebas
+& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-reme.mjs        # 149 pruebas
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-landing.mjs    # 11 pruebas
 ```
 
-**144 pruebas** que cubren:
+**149 pruebas** que cubren:
 
 - Estructura del archivo (un script, sin dependencias externas, metadatos, impresión).
-- **Acceso local**: creación de la cuenta principal, ingreso, rechazo de claves, bloqueo,
-  usuarios con roles, protección de la cuenta principal, permisos de consulta, contraseñas
-  con PBKDF2-HMAC-SHA256 verificadas contra `node:crypto` y tolerancia de cuadre de 0,09.
+- **Acceso local**: creación de una cuenta administradora (sin master automático), ingreso,
+  rechazo de claves, bloqueo, usuarios con roles, credencial maestra firmada, permisos de
+  consulta, contraseñas con PBKDF2-HMAC-SHA256 verificadas contra `node:crypto` y una
+  tolerancia de cuadre de 0,09.
+- **Licencias**: firma ECDSA P-256 verificada con un par de claves efímero, activación por
+  RIF/ejercicio, rechazo de códigos alterados, bloqueo de informe e impresión sin licencia,
+  desbloqueo con licencia válida y exención del master firmado. La suite no contiene la clave
+  privada real ni un código de licencia de producción.
+- **ESF comparativo**: totalización de activos (TOTAL ACTIVOS) en el ajustado y en el
+  histórico, después de los activos no corrientes.
 - Arranque real del script en un contexto aislado con DOM mínimo.
 - Menú lateral en **4D**: fondo apilado, bisel, placas elevadas, estado activo, movimiento
   reducido y texto sin sombra.
@@ -546,9 +586,10 @@ reme/
 │  ├─ 12g-calculo-reme.js         ← ficha de cálculo del REME
 │  ├─ 13-manual.js                ← manual de uso integrado
 │  ├─ 14-acceso.js                ← acceso local: usuarios, sesión y roles
+│  ├─ 15-licencias.js             ← licencias firmadas, master y bloqueo por ejercicio
 │  └─ plantilla.html
 ├─ marca/                         ← logo financiero, icono y perfil de Instagram
-├─ auditoria/auditar-reme.mjs     ← 144 pruebas del sistema
+├─ auditoria/auditar-reme.mjs     ← 149 pruebas del sistema
 ├─ auditoria/auditar-landing.mjs  ← 11 pruebas de la landing
 ├─ pruebas/                       ← formato de recolección, histórico y ajustado objetivo, XLS del BCV y capturas
 ├─ salida/                        ← XLSX, PDF y Word de ejemplo

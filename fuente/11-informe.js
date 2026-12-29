@@ -522,7 +522,14 @@ function tablaESFMatriz(estado, m, modo, titulo, subtitulo, mapa){
   const cats = totalesCategoriasESF(esf);
   const catsPrev = totalesCategoriasESF(esfPrev);
   const filas = [];
-  esf.secciones.forEach(function(s){
+  const tot = function(key){
+    const campo = modo === 'hist' ? 'Hist' : 'Ajust';
+    return {
+      a: esf[key + campo],
+      p: esfPrev ? esfPrev[key + campo] : 0
+    };
+  };
+  esf.secciones.forEach(function(s, i){
     const sPrev = esfPrev ? esfPrev.secciones.filter(function(x){ return x.id === s.id; })[0] : null;
     filas.push('<tr class="sec"><td colspan="4">' + escapar((TITULO_SECCION[s.id] || s.titulo).toUpperCase()) + '</td></tr>');
     ORDEN_ESF.forEach(function(cat){
@@ -534,16 +541,13 @@ function tablaESFMatriz(estado, m, modo, titulo, subtitulo, mapa){
       filas.push(filaEstado(CAT_ESF[cat], mapa ? mapa[cat] : '', a, p));
     });
     filas.push(filaEstado('Total ' + (TITULO_SECCION[s.id] || s.titulo), '', s.total[modo], sPrev ? sPrev.total[modo] : 0, {clase:'subtotal'}));
+    const siguiente = esf.secciones[i + 1];
+    if (s.grupo === 'ACTIVO' && (!siguiente || siguiente.grupo !== 'ACTIVO')){
+      const ta = tot('totalActivo');
+      filas.push(filaEstado('TOTAL ACTIVOS', '', ta.a, ta.p, {clase:'total'}));
+    }
   });
-  const tot = function(key){
-    const campo = modo === 'hist' ? 'Hist' : 'Ajust';
-    return {
-      a: esf[key + campo],
-      p: esfPrev ? esfPrev[key + campo] : 0
-    };
-  };
-  const ta = tot('totalActivo'), tp = tot('totalPasivo'), tn = tot('totalPatrimonio'), tpp = tot('totalPP');
-  filas.push(filaEstado('TOTAL ACTIVO', '', ta.a, ta.p, {clase:'total'}));
+  const tp = tot('totalPasivo'), tn = tot('totalPatrimonio'), tpp = tot('totalPP');
   filas.push(filaEstado('TOTAL PASIVO', '', tp.a, tp.p, {clase:'total'}));
   filas.push(filaEstado('TOTAL PATRIMONIO', '', tn.a, tn.p, {clase:'total'}));
   filas.push(filaEstado('TOTAL PASIVO Y PATRIMONIO', '', tpp.a, tpp.p, {clase:'total'}));

@@ -6,6 +6,7 @@
 
 var CLAVE_ACCESO = 'ajuste31.acceso.v1';
 var CLAVE_SESION = 'ajuste31.sesion.v1';
+var CLAVE_SESION_MAESTRA = 'ajuste31.sesion.maestra.v1';
 var ACCESO = null;
 var SESION_ACCESO = null;
 var ACCESO_AVISO = '';
@@ -40,6 +41,11 @@ function accesoAsegurar(){
 
 function accesoAlmacenSesion(){
   try { if (typeof sessionStorage !== 'undefined') return sessionStorage; } catch (e) {}
+  return null;
+}
+
+function accesoAlmacenLocal(){
+  try { if (typeof localStorage !== 'undefined') return localStorage; } catch (e) {}
   return null;
 }
 
@@ -291,17 +297,15 @@ function accesoCargar(){
   }
   let usuarios = datos.usuarios.map(accesoUsuarioDesdeDato).filter(accesoUsuarioValido);
   if (!usuarios.length) return {v:1, usuarios:[], auditoria:[]};
-  let maestro = usuarios.filter(function(u){ return u.maestro; })[0];
-  if (!maestro){
-    maestro = usuarios.filter(function(u){ return u.rol === 'admin'; })[0] || usuarios[0];
-    maestro.maestro = true;
-  }
+  // El perfil maestro ya no se hereda del primer usuario: solo lo activa una
+  // credencial firmada. Se conserva el indicador guardado únicamente para que
+  // la sesión pueda restaurarse antes de aplicar la credencial maestra.
   usuarios.forEach(function(u){
     if (u.maestro){ u.rol = 'admin'; u.activo = true; }
   });
   if (!usuarios.some(function(u){ return u.rol === 'admin' && u.activo; })){
     const admin = usuarios.filter(function(u){ return u.rol === 'admin'; })[0] || usuarios[0];
-    admin.rol = 'admin'; admin.activo = true; admin.maestro = true;
+    admin.rol = 'admin'; admin.activo = true;
   }
   return {
     v:1,
@@ -341,31 +345,57 @@ function accesoHayUsuarios(){ accesoAsegurar(); return !!(ACCESO && ACCESO.usuar
 /* --------------------------------------------------------------- sesión */
 
 function accesoGuardarSesion(){
-  const almacen = accesoAlmacenSesion();
+  const sesion = accesoAlmacenSesion();
+  const local = accesoAlmacenLocal();
   try {
-    if (almacen){
-      if (SESION_ACCESO) almacen.setItem(CLAVE_SESION, JSON.stringify(SESION_ACCESO));
-      else almacen.removeItem(CLAVE_SESION);
+    if (SESION_ACCESO && SESION_ACCESO.maestra){
+      // La cuenta principal no caduca: su sesión sobrevive al cierre del
+      // navegador y se restaura en el mismo equipo.
+      if (sesion) sesion.removeItem(CLAVE_SESION);
+      if (local) local.setItem(CLAVE_SESION_MAESTRA, JSON.stringify(SESION_ACCESO));
+      else if (sesion) sesion.setItem(CLAVE_SESION_MAESTRA, JSON.stringify(SESION_ACCESO));
+    } else {
+      if (local) local.removeItem(CLAVE_SESION_MAESTRA);
+      if (sesion){
+        if (SESION_ACCESO) sesion.setItem(CLAVE_SESION, JSON.stringify(SESION_ACCESO));
+        else sesion.removeItem(CLAVE_SESION);
+      }
     }
   } catch (e) {}
 }
 
-function accesoRestaurarSesion(){
+function accesoLeerSesion(almacen, clave){
+  if (!almacen) return null;
   try {
-    const almacen = accesoAlmacenSesion();
-    if (!almacen) return null;
-    const raw = almacen.getItem(CLAVE_SESION);
+    const raw = almacen.getItem(clave);
     if (!raw) return null;
     const s = JSON.parse(raw);
     if (!s || !s.id || !isFinite(Number(s.expira))) return null;
     const u = (ACCESO ? ACCESO.usuarios : []).filter(function(x){ return x.id === s.id; })[0];
-    if (!u || !u.activo || Number(s.ver) !== Number(u.version) || Date.now() > Number(s.expira)) return null;
-    return {id:s.id, ver:Number(s.ver), expira:Number(s.expira), inicio:Number(s.inicio || Date.now())};
+    if (!u || !u.activo || Number(s.ver) !== Number(u.version)) return null;
+    if (s.maestra && !u.maestro) return null;
+    if (!s.maestra && Date.now() > Number(s.expira)) return null;
+    return s;
+  } catch (e) { return null; }
+}
+
+function accesoRestaurarSesion(){
+  try {
+    const sesion = accesoAlmacenSesion();
+    const local = accesoAlmacenLocal();
+    let s = accesoLeerSesion(sesion, CLAVE_SESION);
+    if (!s) s = accesoLeerSesion(local, CLAVE_SESION_MAESTRA);
+    if (!s) s = accesoLeerSesion(sesion, CLAVE_SESION_MAESTRA);
+    if (!s) return null;
+    return {id:s.id, ver:Number(s.ver), expira:Number(s.expira), maestra:!!s.maestra,
+      inicio:Number(s.inicio || Date.now())};
   } catch (e) { return null; }
 }
 
 function accesoAbrirSesion(u){
-  SESION_ACCESO = {id:u.id, ver:Number(u.version), expira:Date.now() + ACCESO_DURACION_MS, inicio:Date.now()};
+  const maestra = !!u.maestro;
+  SESION_ACCESO = {id:u.id, ver:Number(u.version), maestra:maestra,
+    expira:maestra ? 0 : Date.now() + ACCESO_DURACION_MS, inicio:Date.now()};
   accesoGuardarSesion();
 }
 
@@ -373,11 +403,12 @@ function accesoVerificarSesion(){
   accesoAsegurar();
   if (!SESION_ACCESO) return false;
   const u = accesoUsuarioActual();
-  if (!u || !u.activo || Number(SESION_ACCESO.ver) !== Number(u.version)){
+  if (!u || !u.activo || Number(SESION_ACCESO.ver) !== Number(u.version) ||
+      (SESION_ACCESO.maestra && !u.maestro)){
     SESION_ACCESO = null; accesoGuardarSesion();
     return false;
   }
-  if (Date.now() > Number(SESION_ACCESO.expira)){
+  if (!SESION_ACCESO.maestra && Date.now() > Number(SESION_ACCESO.expira)){
     SESION_ACCESO = null; accesoGuardarSesion();
     ACCESO_AVISO = 'La sesión expiró. Ingrese nuevamente.';
     ACCESO_AVISO_TIPO = 'oro';
@@ -429,7 +460,7 @@ function accesoInstalar(datos){
   accesoAsegurar();
   datos = datos || {};
   if (ACCESO.usuarios.length){
-    return {ok:false, error:'La cuenta principal ya existe. Inicie sesión con ella para crear más usuarios.'};
+    return {ok:false, error:'La cuenta administradora ya existe. Inicie sesión con ella para crear más usuarios.'};
   }
   const nombre = String(datos.nombre || '').trim();
   const usuario = accesoNormalizarUsuario(datos.usuario);
@@ -445,14 +476,14 @@ function accesoInstalar(datos){
   const sal = accesoHex(accesoAleatorio(16));
   const u = {
     id:'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
-    nombre:nombre, usuario:usuario, rol:'admin', activo:true, maestro:true,
+    nombre:nombre, usuario:usuario, rol:'admin', activo:true, maestro:false,
     sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
     iteraciones:ACCESO_ITERACIONES, version:1, creado:new Date().toISOString(),
     ultimoAcceso:'', intentos:[]
   };
   ACCESO.usuarios.push(u);
   accesoIniciarSesion(u);
-  accesoRegistrar('Creó la cuenta principal', u.usuario, u);
+  accesoRegistrar('Creó la cuenta administradora', u.usuario, u);
   accesoGuardar();
   ACCESO_AVISO = '';
   return {ok:true, usuario:accesoPublico(u)};
@@ -480,6 +511,28 @@ function accesoRegistrar(accion, detalle, actor){
     detalle:String(detalle || '')
   });
   if (ACCESO.auditoria.length > 200) ACCESO.auditoria = ACCESO.auditoria.slice(-200);
+}
+
+function accesoAplicarMaestroFirmado(usuarioId){
+  accesoAsegurar();
+  if (!ACCESO) return false;
+  ACCESO.usuarios.forEach(function(u){
+    u.maestro = !!usuarioId && u.id === usuarioId;
+    if (u.maestro){ u.rol = 'admin'; u.activo = true; }
+  });
+  if (SESION_ACCESO){
+    const u = accesoUsuarioActual();
+    if (!u || !u.activo){
+      SESION_ACCESO = null;
+    } else {
+      SESION_ACCESO.ver = Number(u.version);
+      SESION_ACCESO.maestra = !!u.maestro;
+      SESION_ACCESO.expira = u.maestro ? 0 : Date.now() + ACCESO_DURACION_MS;
+    }
+    accesoGuardarSesion();
+  }
+  accesoGuardar();
+  return true;
 }
 
 function accesoListarUsuarios(){
@@ -632,7 +685,7 @@ function vistaAcceso(){
   let h = '<div class="acceso-fondo"><div class="acceso-caja">';
   h += accesoSello();
   h += '<span class="acceso-etiqueta">' + (instalar ? 'PRIMER USO' : 'ACCESO LOCAL') + '</span>';
-  h += '<h2>' + (instalar ? 'Cree la cuenta principal' : 'Ingrese a REME') + '</h2>';
+  h += '<h2>' + (instalar ? 'Cree la cuenta administradora' : 'Ingrese a REME') + '</h2>';
   h += '<p class="acceso-intro">' + (instalar
     ? 'Esta será la cuenta administradora del sistema. Desde ella podrá crear los demás usuarios y asignarles un rol.'
     : 'Escriba su usuario y contraseña para continuar. La sesión vence a las 12 horas o al cerrar el navegador.') + '</p>';
@@ -649,7 +702,7 @@ function vistaAcceso(){
       '<input id="setup-clave2" class="inp" type="password" autocomplete="new-password" maxlength="200">' +
       '<button class="btn primario acceso-btn" data-accion="acceso-instalar">Crear cuenta y entrar</button>' +
       '</div>';
-    h += '<p class="acceso-pista">La cuenta principal no se puede desactivar ni perder el rol administrador. Su contraseña solo se cambia desde su propia sesión.</p>';
+    h += '<p class="acceso-pista">El perfil <b>master</b> no se hereda: se activa con una credencial firmada por el autor. Esta cuenta administra usuarios y datos, y paga las licencias de cada entidad y ejercicio.</p>';
   } else {
     h += '<div class="acceso-form">' +
       '<label for="login-usuario">Usuario</label>' +
@@ -672,7 +725,7 @@ function accesoCuentaHTML(){
   return '<div class="acceso-cuenta">' +
     '<div class="acceso-cuenta-nombre">' + escapar(u.nombre) + '</div>' +
     '<div class="acceso-cuenta-usuario">' + escapar(u.usuario) + '</div>' +
-    '<div class="acceso-cuenta-rol">' + escapar(rol ? rol.nombre : u.rol) + (u.maestro ? ' · principal' : '') + '</div>' +
+    '<div class="acceso-cuenta-rol">' + escapar(rol ? rol.nombre : u.rol) + (u.maestro ? ' · master' : '') + '</div>' +
     '<div class="acceso-cuenta-acciones">' +
     '<button class="btn mini" data-accion="tab" data-tab="acceso">Mi cuenta</button>' +
     '<button class="btn mini peligro" data-accion="acceso-salir">Salir</button>' +
@@ -694,13 +747,13 @@ function vistaAccesoApp(){
   const activos = usuarios.filter(function(x){ return x.activo; }).length;
   let h = '<div class="kpis">';
   h += kpi('Perfil', escapar(rol ? rol.nombre : u.rol), admin ? 'Acceso total' : (u.rol === 'contador' ? 'Edita y exporta' : 'Solo lectura'), '');
-  h += kpi('Sesión', u.maestro ? 'Cuenta principal' : 'Usuario local', 'Vence a las 12 horas', '');
+  h += kpi('Sesión', u.maestro ? 'Master firmado' : 'Usuario local', u.maestro ? 'Sesión abierta en este equipo' : 'Vence a las 12 horas', '');
   if (admin) h += kpi('Usuarios', String(usuarios.length), activos + ' activo(s)', '');
   h += '</div>';
 
   h += accesoAvisoHTML();
 
-  h += '<div class="card"><header><h3>Mi cuenta</h3><div class="der">' + pill(u.maestro ? 'Principal' : 'Usuario', u.maestro ? 'oro' : 'ok') + '</div></header><div class="cuerpo">';
+  h += '<div class="card"><header><h3>Mi cuenta</h3><div class="der">' + pill(u.maestro ? 'Master firmado' : 'Usuario', u.maestro ? 'oro' : 'ok') + '</div></header><div class="cuerpo">';
   h += '<div class="acceso-resumen">' +
     '<div><span>Nombre</span><b>' + escapar(u.nombre) + '</b></div>' +
     '<div><span>Usuario</span><b>' + escapar(u.usuario) + '</b></div>' +
@@ -736,7 +789,7 @@ function vistaAccesoApp(){
       const esActual = x.id === u.id;
       const protegido = x.maestro || esActual;
       h += '<tr>' +
-        '<td><b>' + escapar(x.nombre) + '</b>' + (x.maestro ? ' ' + pill('principal', 'oro') : '') + (esActual ? ' ' + pill('sesión actual', 'ok') : '') + '</td>' +
+        '<td><b>' + escapar(x.nombre) + '</b>' + (x.maestro ? ' ' + pill('master firmado', 'oro') : '') + (esActual ? ' ' + pill('sesión actual', 'ok') : '') + '</td>' +
         '<td class="mono">' + escapar(x.usuario) + '</td>' +
         '<td>' +
         (protegido
@@ -746,7 +799,7 @@ function vistaAccesoApp(){
         '<td>' + pill(x.activo ? 'Activo' : 'Inactivo', x.activo ? 'ok' : 'err') + '</td>' +
         '<td class="suave">' + escapar(accesoFechaHora(x.ultimoAcceso)) + '</td>' +
         '<td>' + (protegido
-          ? '<span class="suave">' + (x.maestro ? 'Protegida' : 'Sesión actual') + '</span>'
+          ? '<span class="suave">' + (x.maestro ? 'Master' : 'Sesión actual') + '</span>'
           : '<button class="btn mini' + (x.activo ? ' peligro' : '') + '" data-accion="acceso-toggle" data-id="' + escapar(x.id) + '">' + (x.activo ? 'Desactivar' : 'Activar') + '</button>') +
         '</td></tr>';
     });
@@ -755,7 +808,7 @@ function vistaAccesoApp(){
     const restablecibles = usuarios.filter(function(x){ return !x.maestro; });
     h += '<div class="card"><header><h3>Restablecer contraseña</h3></header><div class="cuerpo">';
     if (!restablecibles.length){
-      h += '<p class="ayuda">Todavía no hay usuarios distintos de la cuenta principal.</p>';
+      h += '<p class="ayuda">Todavía no hay usuarios distintos de la cuenta administradora.</p>';
     } else {
       h += '<div class="grid2">' +
         '<div class="campo"><label for="cr-usuario">Usuario</label><select id="cr-usuario" class="inp">' +
@@ -935,7 +988,6 @@ var ACCESO_API = {
   cuentaHTML: accesoCuentaHTML,
   enfocar: accesoEnfocar,
   tecla: accesoTecla,
-  iniciar: accesoInit
+  iniciar: accesoInit,
+  aplicarMaestro: accesoAplicarMaestroFirmado
 };
-
-accesoInit();

@@ -31,6 +31,7 @@ const piezas = {
   '/*__VISTAS_A__*/': '04a-vistas.js',
   '/*__VISTAS_B__*/': '04b-vistas.js',
   '/*__ACCESO__*/': '14-acceso.js',
+  '/*__LICENCIAS__*/': '15-licencias.js',
   '/*__MANUAL__*/': '13-manual.js',
   '/*__EXPORTAR__*/': '05-exportar.js',
   '/*__APP__*/': '06-app.js'

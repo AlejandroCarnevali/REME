@@ -1,0 +1,124 @@
+// Emite licencias y credenciales maestras firmadas para REME.
+// La clave privada NO viaja en el producto ni en el repositorio.
+//
+// Uso:
+//   node herramientas/licencias-reme.mjs licencia --rif J-12345678-9 --anio 2024 --tasa-bcv 36,50
+//   node herramientas/licencias-reme.mjs maestro --titular "Alejandro Carnevali"
+//   node herramientas/licencias-reme.mjs precio --tasa-bcv 36,50
+//
+// La ruta de la clave privada se puede cambiar con REME_LICENCIAS_CLAVE.
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { randomBytes, sign, createPrivateKey } from 'node:crypto';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const CLAVE_POR_DEFECTO = join(AQUI, '..', '..', '_secretos', 'reme-licencias', 'privada.pem');
+const CLAVE = process.env.REME_LICENCIAS_CLAVE || CLAVE_POR_DEFECTO;
+const PRECIO_USD = 40;
+
+function uso(msg) {
+  if (msg) console.error('Error: ' + msg);
+  console.error(`
+Uso:
+  node herramientas/licencias-reme.mjs licencia --rif J-12345678-9 --anio 2024 --tasa-bcv 36,50 [--monto-usd 40] [--titular "Cliente"] [--nota "Pago Móvil 123"]
+  node herramientas/licencias-reme.mjs maestro [--titular "Alejandro Carnevali"] [--usuario cliente@empresa.com] [--usuario-id u...]
+  node herramientas/licencias-reme.mjs precio --tasa-bcv 36,50 [--monto-usd 40]
+
+Variable opcional: REME_LICENCIAS_CLAVE = ruta absoluta a la clave privada PKCS8 PEM.
+`);
+  process.exit(1);
+}
+
+function arg(nombre) {
+  const i = process.argv.indexOf('--' + nombre);
+  return i >= 0 && process.argv[i + 1] !== undefined ? process.argv[i + 1] : '';
+}
+function numero(valor, nombre) {
+  let s = String(valor || '').trim().replace(/\s/g, '');
+  if (s.indexOf(',') >= 0 && s.indexOf('.') >= 0) {
+    s = s.lastIndexOf(',') > s.lastIndexOf('.')
+      ? s.replace(/\./g, '').replace(',', '.')
+      : s.replace(/,/g, '');
+  } else if (s.indexOf(',') >= 0) {
+    s = s.replace(',', '.');
+  }
+  const n = Number(s);
+  if (!isFinite(n) || n <= 0) uso('«' + nombre + '» debe ser un número mayor que cero.');
+  return n;
+}
+function normalizarRif(valor) {
+  const r = String(valor || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (r.length < 3) uso('Indique el RIF de la entidad con --rif.');
+  return r;
+}
+function anioValido(valor) {
+  const y = Number(valor);
+  if (!Number.isInteger(y) || y < 2000 || y > 2100) uso('Indique un ejercicio válido con --anio (2000-2100).');
+  return y;
+}
+function leerClave() {
+  if (!existsSync(CLAVE)) {
+    uso('No se encontró la clave privada en ' + CLAVE + '. Configure REME_LICENCIAS_CLAVE.');
+  }
+  return createPrivateKey(readFileSync(CLAVE));
+}
+function firmar(payload) {
+  const bytes = Buffer.from(JSON.stringify(payload), 'utf8');
+  const firma = sign('sha256', bytes, { key: leerClave(), dsaEncoding: 'ieee-p1363' });
+  return 'REME1.' + bytes.toString('hex') + '.' + firma.toString('hex');
+}
+function registrar(nombre, linea) {
+  try {
+    appendFileSync(join(dirname(CLAVE), nombre), JSON.stringify(linea) + '\n', 'utf8');
+  } catch (e) { /* registro local opcional */ }
+}
+
+const orden = process.argv[2] || '';
+if (orden === 'precio') {
+  const tasa = numero(arg('tasa-bcv'), 'tasa-bcv');
+  const monto = arg('monto-usd') ? numero(arg('monto-usd'), 'monto-usd') : PRECIO_USD;
+  const bolivares = Math.round(monto * tasa * 100) / 100;
+  console.log('USD ' + monto.toFixed(2) + ' × Bs ' + tasa.toFixed(2) + ' = Bs ' + bolivares.toLocaleString('es-VE', { minimumFractionDigits:2, maximumFractionDigits:2 }));
+  process.exit(0);
+}
+
+if (orden === 'maestro') {
+  const titular = arg('titular') || 'Alejandro Carnevali';
+  const payload = {
+    v: 1, tipo: 'MAESTRO', titular,
+    usuario: String(arg('usuario') || '').trim().toLowerCase(),
+    usuarioId: String(arg('usuario-id') || '').trim(),
+    emitida: new Date().toISOString().slice(0, 10),
+    id: randomBytes(6).toString('hex')
+  };
+  const codigo = firmar(payload);
+  registrar('maestro.jsonl', { fecha: new Date().toISOString(), payload, codigo });
+  console.log(codigo);
+  console.error('\nCredencial maestra firmada. Péguela en REME → Acceso y usuarios → Credencial de maestro. ' +
+    'Si no la ata a un usuario, se vinculará a la cuenta que la active.');
+  process.exit(0);
+}
+
+if (orden === 'licencia') {
+  const rif = normalizarRif(arg('rif'));
+  const anio = anioValido(arg('anio'));
+  const tasa = numero(arg('tasa-bcv'), 'tasa-bcv');
+  const monto = arg('monto-usd') ? numero(arg('monto-usd'), 'monto-usd') : PRECIO_USD;
+  const bolivares = Math.round(monto * tasa * 100) / 100;
+  const payload = {
+    v: 1, tipo: 'LICENCIA', rif, anio,
+    montoUSD: Math.round(monto * 100) / 100,
+    tasaBCV: tasa, bolivares, titular: arg('titular') || '',
+    nota: arg('nota') || '', emitida: new Date().toISOString().slice(0, 10),
+    id: randomBytes(6).toString('hex')
+  };
+  const codigo = firmar(payload);
+  registrar('licencias-emitidas.jsonl', { fecha: new Date().toISOString(), payload, codigo });
+  console.log(codigo);
+  console.error('\nLicencia ' + anio + ' · RIF ' + rif + ' · USD ' + monto.toFixed(2) +
+    ' × Bs ' + tasa.toFixed(2) + ' = Bs ' + bolivares.toLocaleString('es-VE', { minimumFractionDigits:2, maximumFractionDigits:2 }));
+  process.exit(0);
+}
+
+uso('Indique una orden: licencia, maestro o precio.');

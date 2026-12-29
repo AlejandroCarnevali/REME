@@ -6,7 +6,7 @@ Flujo de tres fases · formularios de trabajo · verificación de resultados
 | Dato | Valor |
 |---|---|
 | Producto | REME (`reme.html`) |
-| Versión del motor | 1.9.0 |
+| Versión del motor | 1.10.0 |
 | Autor | Alejandro Carnevali |
 | Marco | VEN-NIF PYME; NIIF para las PYMES (versión 2015); BA VEN-NIF vigentes; Sección 31 «Hiperinflación»; NIC 29 como referencia de reexpresión; NISR 4410 para el informe de preparación |
 | Alcance | Reexpresión de estados financieros, REME, comparativos, notas y alertas |
@@ -86,9 +86,8 @@ desde el archivo `.xls/.xlsx` que publica el BCV.
 ### 2.2 Abrir el sistema
 
 1. Doble clic en `abrir-reme.cmd` o en `reme.html`.
-2. La primera vez cree la **cuenta principal** (administrador). La cuenta principal no se
-   desactiva, no pierde el rol administrador y su contraseña solo se cambia desde su propia
-   sesión.
+2. La primera vez cree la **cuenta administradora**. El perfil **master** no se hereda: se
+   activa con una credencial firmada por Alejandro Carnevali en **Licencias**.
 3. Entre con su usuario. El sistema arranca con el **caso demostración**: Comercializadora
    Andina, ejercicios 2017–2020, 11 activos de propiedad, planta y equipo, 7 movimientos de
    patrimonio y una serie mensual del INPC.
@@ -98,8 +97,10 @@ desde el archivo `.xls/.xlsx` que publica el BCV.
 
 ### 2.3 Acceso local y usuarios
 
-El acceso se administra en la pestaña **Acceso y usuarios**. La cuenta principal crea los
-demás usuarios y les asigna un rol:
+El acceso se administra en la pestaña **Acceso y usuarios**. El primer usuario es
+**administrador**, no master: crea los demás usuarios y les asigna un rol. El perfil
+**master** se activa con una credencial firmada por el autor en **Licencias**; no se hereda
+del primer usuario.
 
 | Rol | Puede |
 |---|---|
@@ -108,10 +109,11 @@ demás usuarios y les asigna un rol:
 | **Consulta** | Ver, imprimir y exportar; los campos y las acciones de edición quedan deshabilitados |
 
 Las contraseñas se guardan con **PBKDF2-HMAC-SHA256** (12.000 iteraciones) y sal aleatoria,
-nunca en texto plano. La sesión vence a las 12 horas o al cerrar el navegador. Tras 5 intentos
-fallidos la cuenta se bloquea 5 minutos. Los usuarios, la sesión y los datos viven **solo en
-este navegador**; el acceso protege la interfaz local y no sustituye un servidor de
-autenticación ni cifra el almacenamiento del equipo. Las cuentas no viajan en el respaldo JSON.
+nunca en texto plano. La sesión normal vence a las 12 horas o al cerrar el navegador; la del
+**master firmado** se conserva abierta en el equipo. Tras 5 intentos fallidos la cuenta se
+bloquea 5 minutos. Los usuarios, la sesión y los datos viven **solo en este navegador**; el
+acceso protege la interfaz local y no sustituye un servidor de autenticación ni cifra el
+almacenamiento del equipo. Las cuentas no viajan en el respaldo JSON.
 
 La **tolerancia de cuadre** parte de **0,09** y no puede configurarse por debajo de ese valor.
 Es la diferencia máxima admitida al comparar totales del ESF, del flujo de efectivo y de las
@@ -123,6 +125,24 @@ En el `localStorage` del navegador donde abre el archivo. Si borra los datos del
 sitio, cambia de navegador o de equipo, el trabajo no viaja solo: use
 **Exportar JSON** y luego **Importar JSON**. El respaldo JSON es la copia de
 seguridad recomendada antes de cualquier cambio grande.
+
+### 2.5 Licencias y pago
+
+Cada **entidad/RIF** y **ejercicio de presentación** necesita una licencia de **USD 40**.
+El comparativo del ejercicio anterior queda incluido. Sin licencia se pueden cargar y corregir
+datos, pero no se pueden ver el panel, el flujo, el ajuste, las alertas ni el informe, y se
+bloquean la impresión y todas las exportaciones del ejercicio.
+
+El pago es manual (Pago Móvil, Zelle, USDT o transferencia) y se conviene en bolívares a la
+**tasa BCV**. Después del pago, el autor genera con `herramientas/licencias-reme.mjs` un
+código firmado para el RIF y el ejercicio; el código registra el monto USD, la tasa BCV y el
+equivalente en bolívares. El usuario lo pega en **Licencias** y activa el ejercicio.
+
+La firma es **ECDSA P-256**. El producto solo lleva la clave pública; la privada queda fuera
+del repositorio. La activación del **master** también es una credencial firmada: la cuenta
+master no paga y mantiene su sesión abierta. Esta protección es offline: impide falsificar
+licencias sin la clave privada, pero un usuario técnico que edite el HTML podría modificar la
+comprobación. La máxima protección exigiría un servicio web con el cálculo en el servidor.
 
 ---
 

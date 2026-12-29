@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
-import { pbkdf2Sync } from 'node:crypto';
+import { generateKeyPairSync, pbkdf2Sync, sign } from 'node:crypto';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const RUTA = join(aqui, '..', 'reme.html');
@@ -83,7 +83,25 @@ prueba('Tiene metadatos, estilos y estilos de impresión', () => {
 
 const bloque = /<script>([\s\S]*?)<\/script>/.exec(html);
 afirmar(bloque, 'No se encontró el bloque <script>');
-const codigo = bloque[1];
+let codigo = bloque[1];
+
+// La auditoría usa un par de claves efímero: sustituye la clave pública de
+// producción solo en el código que ejecuta el arnés. Así prueba la firma,
+// las licencias y la credencial maestra sin incluir la clave privada real.
+const parPrueba = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+const clavePrivadaPrueba = parPrueba.privateKey;
+const jwkPrueba = parPrueba.publicKey.export({ format: 'jwk' });
+const publicaPrueba = Buffer.from(jwkPrueba.x, 'base64url').toString('hex') +
+  Buffer.from(jwkPrueba.y, 'base64url').toString('hex');
+const marcaPublica = /var LICENCIA_CLAVE_PUBLICA = '[0-9a-f]{128}';/;
+afirmar(marcaPublica.test(codigo), 'No se encontró la clave pública de licencias en el código');
+codigo = codigo.replace(marcaPublica, "var LICENCIA_CLAVE_PUBLICA = '" + publicaPrueba + "';");
+
+function firmarPrueba(payload) {
+  const bytes = Buffer.from(JSON.stringify(payload), 'utf8');
+  const firma = sign('sha256', bytes, { key: clavePrivadaPrueba, dsaEncoding: 'ieee-p1363' });
+  return 'REME1.' + bytes.toString('hex') + '.' + firma.toString('hex');
+}
 
 /* ------------------------------------------------------------- contexto */
 
@@ -151,7 +169,7 @@ prueba('El script arranca en un contexto aislado sin lanzar errores', () => {
 
 const A = sandbox.AJUSTE31;
 const E = A.estadoDemo();
-const VISTAS = ['panel', 'flujo', 'cartera', 'entidad', 'indices', 'plan', 'fichas', 'ajuste', 'alertas', 'notas', 'manual', 'datos', 'acceso'];
+const VISTAS = ['panel', 'flujo', 'cartera', 'entidad', 'indices', 'plan', 'fichas', 'ajuste', 'alertas', 'notas', 'manual', 'datos', 'acceso', 'licencias'];
 const ADMIN_USUARIO = 'admin@auditoria.local';
 const ADMIN_CLAVE = 'Auditoria123';
 
@@ -163,19 +181,52 @@ prueba('El arranque pinta la interfaz', () => {
 });
 
 prueba('Sin sesión se muestra el ingreso y no los datos del sistema', () => {
-  contiene(app.innerHTML, 'Cree la cuenta principal', 'Pantalla de primer uso');
+  contiene(app.innerHTML, 'Cree la cuenta administradora', 'Pantalla de primer uso');
   noContiene(app.innerHTML, 'Cartera de entidades', 'No debe exponer la aplicación');
   igual(A.sesionActiva(), false, 'No debe haber sesión');
 });
 
-prueba('El primer acceso crea la cuenta principal', () => {
+prueba('El primer acceso crea una cuenta administradora, no un master automático', () => {
   const r = A.accesoInstalar({ nombre: 'Administrador de Auditoría', usuario: ADMIN_USUARIO, clave: ADMIN_CLAVE });
-  afirmar(r.ok, 'No se pudo crear la cuenta principal: ' + r.error);
+  afirmar(r.ok, 'No se pudo crear la cuenta administradora: ' + r.error);
   igual(A.sesionActiva(), true, 'La sesión debe quedar abierta');
-  igual(A.accesoActual().maestro, true, 'Debe ser la cuenta principal');
+  igual(A.accesoActual().maestro, false, 'El primer usuario no debe ser master automático');
+  igual(A.accesoActual().rol, 'admin', 'Debe ser administrador');
   igual(A.accesoPuede('usuarios'), true, 'Debe poder administrar usuarios');
   A.render();
   contiene(app.innerHTML, 'Acceso y usuarios', 'Debe mostrar el menú de acceso');
+});
+
+prueba('Sin licencia el ajuste y la impresión quedan bloqueados', () => {
+  contiene(A.generate('notas'), 'Licencia requerida', 'El informe debe mostrar el bloqueo de licencia');
+  igual(A.licenciaAccionPermitida('imprimir'), false, 'La impresión debe estar bloqueada');
+  igual(A.licenciaAccionPermitida('exportar-xlsx'), false, 'La exportación debe estar bloqueada');
+  contiene(A.generate('entidad'), 'Tolerancia de cuadre', 'La carga de datos debe seguir disponible');
+});
+
+prueba('Una licencia firmada desbloquea el ejercicio por RIF y año', () => {
+  const est = A.getEstado();
+  const rif = est.empresa.rif;
+  const anio = est.anios[est.anios.length - 1];
+  const licencia = firmarPrueba({ v:1, tipo:'LICENCIA', rif, anio, montoUSD:40, tasaBCV:36.5,
+    bolivares:1460, titular:'Auditoría', emitida:'2026-12-29', id:'lic-test' });
+  const r = A.licenciaActivar(licencia);
+  afirmar(r.ok, 'No se pudo activar la licencia: ' + r.error);
+  afirmar(A.licenciaEstado().activa, 'La licencia activa debe reconocerse');
+  contiene(A.generate('notas'), 'ESTADOS DE SITUACIÓN FINANCIERA', 'El informe debe desbloquearse');
+  igual(A.licenciaAccionPermitida('imprimir'), true, 'La impresión debe quedar habilitada');
+  const alterada = licencia.slice(0, -2) + (licencia.slice(-2) === '00' ? 'ff' : '00');
+  afirmar(!A.licenciaActivar(alterada).ok, 'Una licencia alterada debe rechazarse');
+});
+
+prueba('La credencial maestra firmada convierte la cuenta en master', () => {
+  const credencial = firmarPrueba({ v:1, tipo:'MAESTRO', titular:'Alejandro Carnevali',
+    emitida:'2026-12-29', id:'master-test' });
+  const r = A.maestroActivar(credencial);
+  afirmar(r.ok, 'No se pudo activar la credencial maestra: ' + r.error);
+  igual(A.accesoActual().maestro, true, 'La cuenta debe ser master');
+  igual(A.licenciaEsMaster(), true, 'El master firmado debe quedar exento');
+  igual(A.licenciaVistaPermitida('notas'), true, 'El master debe ver cualquier ejercicio');
 });
 
 prueba('Las contraseñas se guardan con PBKDF2-HMAC-SHA256 y no en texto plano', () => {
@@ -245,6 +296,18 @@ prueba('La cuenta principal no se desactiva, no cambia de rol y no pierde su cla
   afirmar(!A.accesoActualizar(yo.id, { rol: 'lector' }).ok, 'No debe cambiar el rol de la cuenta principal');
   afirmar(!A.accesoRestablecerClave(yo.id, 'OtraClave123').ok, 'No debe restablecerse la clave de la cuenta principal');
   igual(A.accesoActual().rol, 'admin', 'Debe seguir administrador');
+});
+
+prueba('La sesión de la cuenta principal es persistente y no caduca', () => {
+  const raw = almacen.get('ajuste31.sesion.maestra.v1');
+  afirmar(raw, 'La sesión maestra debe guardarse en localStorage');
+  const s = JSON.parse(raw);
+  igual(s.maestra, true, 'La sesión debe marcarse como maestra');
+  igual(Number(s.expira), 0, 'La sesión maestra no debe caducar');
+  A.acceso.iniciar();
+  A.licenciaIniciar();
+  igual(A.sesionActiva(), true, 'Debe restaurarse la sesión maestra');
+  igual(A.accesoActual().maestro, true, 'Debe seguir siendo la cuenta principal');
 });
 
 prueba('La tolerancia de cuadre tiene piso 0,09', () => {
@@ -839,6 +902,12 @@ prueba('El informe sigue la estructura de la matriz y trae los históricos', () 
   contiene(h, 'Contenido', 'índice');
   contiene(h, '212.638,19', 'cifra reexpresada del caso');
   contiene(h, '107.984,63', 'cifra histórica del caso');
+});
+
+prueba('El ESF comparativo totaliza los activos en el ajustado y en el histórico', () => {
+  const h = A.generate('notas');
+  const bloques = h.match(/Total Activos No Corrientes[\s\S]{0,1200}>TOTAL ACTIVOS<\/td>/g) || [];
+  afirmar(bloques.length >= 2, 'Debe aparecer TOTAL ACTIVOS después de los activos no corrientes en ambos comparativos');
 });
 
 prueba('El informe aplica VEN-NIF PYME, NIIF para las PYMES 2015 y los BA VEN-NIF vigentes', () => {

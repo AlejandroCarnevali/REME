@@ -67,19 +67,27 @@ function vistaManual(estado, m){
     '<li>Opcional: Node 24 para ejecutar la auditoría del proyecto.</li>' +
     '<li>Opcional: una copia del archivo <span class="mono">MANUAL.md</span> para imprimir o compartir la guía completa.</li>' +
     '</ul>';
-  h += '<p>La primera vez que abre el archivo, cree la <b>cuenta principal</b> (administrador). Después, el sistema arranca con el ' +
+  h += '<p>La primera vez que abre el archivo, cree la <b>cuenta administradora</b>. El perfil <b>master</b> no se hereda: se activa con ' +
+    'una credencial firmada por el autor. Después, el sistema arranca con el ' +
     '<b>caso demostración</b> (Comercializadora Andina, 2017–2020) para que pueda recorrer todas las pantallas sin cargar datos. ' +
     'Para trabajar con datos reales use <b>Cartera y carga masiva → Empezar en blanco</b> o <b>Nueva entidad</b>.</p>';
   h += '<div class="nota"><b>Dónde quedan los datos.</b> En el <span class="mono">localStorage</span> del navegador donde abre el archivo. ' +
     'Si borra los datos del sitio, cambia de navegador o de equipo, el trabajo no viaja solo: use <b>Exportar JSON</b> y luego <b>Importar JSON</b>. ' +
     'El respaldo JSON es la copia de seguridad recomendada antes de cualquier cambio grande.</div>';
   h += '<h4>Acceso local y usuarios</h4>' +
-    '<p>El acceso se administra en <b>Acceso y usuarios</b>. La cuenta principal no se desactiva, no pierde el rol administrador y su contraseña ' +
-    'solo se cambia desde su propia sesión. Desde ella se crean los demás usuarios y se elige un rol: <b>Administrador</b> (gestiona usuarios, ' +
-    'datos y exportaciones), <b>Contador</b> (edita, reexpresa y exporta) o <b>Consulta</b> (solo lectura y exportación).</p>' +
-    '<p>Las contraseñas se guardan con PBKDF2-HMAC-SHA256 y sal aleatoria, nunca en texto plano. La sesión vence a las 12 horas o al cerrar ' +
-    'el navegador. Tras 5 intentos fallidos la cuenta se bloquea 5 minutos. Los usuarios, la sesión y los datos viven solo en este navegador: ' +
-    'el acceso protege la interfaz local, no sustituye un servidor de autenticación ni cifra el almacenamiento del equipo.</p>';
+    '<p>El acceso se administra en <b>Acceso y usuarios</b>. El primer usuario es <b>administrador</b> y crea los demás usuarios con un rol: ' +
+    '<b>Administrador</b> (gestiona usuarios, datos y exportaciones), <b>Contador</b> (edita, reexpresa y exporta) o ' +
+    '<b>Consulta</b> (solo lectura y exportación). El <b>master</b> se activa con una credencial firmada por Alejandro Carnevali; no se hereda ' +
+    'del primer usuario. La cuenta master no paga licencias y su sesión se conserva abierta en el equipo.</p>' +
+    '<p>Las contraseñas se guardan con PBKDF2-HMAC-SHA256 y sal aleatoria, nunca en texto plano. La sesión normal vence a las 12 horas o al ' +
+    'cerrar el navegador. Tras 5 intentos fallidos la cuenta se bloquea 5 minutos. Los usuarios, la sesión y los datos viven solo en este ' +
+    'navegador: el acceso protege la interfaz local, no sustituye un servidor de autenticación ni cifra el almacenamiento del equipo.</p>' +
+    '<h4>Licencias y pago</h4>' +
+    '<p>Cada <b>entidad/RIF</b> y <b>ejercicio de presentación</b> requiere una licencia de <b>USD 40</b>; el comparativo del ejercicio ' +
+    'anterior va incluido. Sin licencia se pueden cargar datos, pero quedan bloqueados el panel, el flujo, el ajuste, el informe, la impresión ' +
+    'y las exportaciones. El pago es manual y se conviene en bolívares a la tasa BCV. El autor emite un código firmado (ECDSA P-256) que se ' +
+    'activa en <b>Licencias</b>; el producto solo contiene la clave pública. Es una protección offline: impide falsificar licencias sin la clave ' +
+    'privada, pero un usuario técnico que modifique el HTML podría alterar la comprobación.</p>';
 
   /* 3 */
   h += '<h3>3. La arquitectura de tres fases</h3>';

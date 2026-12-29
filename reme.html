@@ -556,7 +556,7 @@ table.tbl select.inp.mini{max-width:150px;padding:4px 6px;font-size:11.5px;borde
    Motor de cálculo — independiente de la interfaz (probado con Node y en vm)
    ========================================================================== */
 
-const VERSION = '1.9.0';
+const VERSION = '1.10.0';
 const TOLERANCIA_CUADRE = 0.09;
 let _precisionRedondeo = 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -5352,7 +5352,14 @@ function tablaESFMatriz(estado, m, modo, titulo, subtitulo, mapa){
   const cats = totalesCategoriasESF(esf);
   const catsPrev = totalesCategoriasESF(esfPrev);
   const filas = [];
-  esf.secciones.forEach(function(s){
+  const tot = function(key){
+    const campo = modo === 'hist' ? 'Hist' : 'Ajust';
+    return {
+      a: esf[key + campo],
+      p: esfPrev ? esfPrev[key + campo] : 0
+    };
+  };
+  esf.secciones.forEach(function(s, i){
     const sPrev = esfPrev ? esfPrev.secciones.filter(function(x){ return x.id === s.id; })[0] : null;
     filas.push('<tr class="sec"><td colspan="4">' + escapar((TITULO_SECCION[s.id] || s.titulo).toUpperCase()) + '</td></tr>');
     ORDEN_ESF.forEach(function(cat){
@@ -5364,16 +5371,13 @@ function tablaESFMatriz(estado, m, modo, titulo, subtitulo, mapa){
       filas.push(filaEstado(CAT_ESF[cat], mapa ? mapa[cat] : '', a, p));
     });
     filas.push(filaEstado('Total ' + (TITULO_SECCION[s.id] || s.titulo), '', s.total[modo], sPrev ? sPrev.total[modo] : 0, {clase:'subtotal'}));
+    const siguiente = esf.secciones[i + 1];
+    if (s.grupo === 'ACTIVO' && (!siguiente || siguiente.grupo !== 'ACTIVO')){
+      const ta = tot('totalActivo');
+      filas.push(filaEstado('TOTAL ACTIVOS', '', ta.a, ta.p, {clase:'total'}));
+    }
   });
-  const tot = function(key){
-    const campo = modo === 'hist' ? 'Hist' : 'Ajust';
-    return {
-      a: esf[key + campo],
-      p: esfPrev ? esfPrev[key + campo] : 0
-    };
-  };
-  const ta = tot('totalActivo'), tp = tot('totalPasivo'), tn = tot('totalPatrimonio'), tpp = tot('totalPP');
-  filas.push(filaEstado('TOTAL ACTIVO', '', ta.a, ta.p, {clase:'total'}));
+  const tp = tot('totalPasivo'), tn = tot('totalPatrimonio'), tpp = tot('totalPP');
   filas.push(filaEstado('TOTAL PASIVO', '', tp.a, tp.p, {clase:'total'}));
   filas.push(filaEstado('TOTAL PATRIMONIO', '', tn.a, tn.p, {clase:'total'}));
   filas.push(filaEstado('TOTAL PASIVO Y PATRIMONIO', '', tpp.a, tpp.p, {clase:'total'}));
@@ -9918,6 +9922,7 @@ function vistaDatos(estado, m){
 
 var CLAVE_ACCESO = 'ajuste31.acceso.v1';
 var CLAVE_SESION = 'ajuste31.sesion.v1';
+var CLAVE_SESION_MAESTRA = 'ajuste31.sesion.maestra.v1';
 var ACCESO = null;
 var SESION_ACCESO = null;
 var ACCESO_AVISO = '';
@@ -9952,6 +9957,11 @@ function accesoAsegurar(){
 
 function accesoAlmacenSesion(){
   try { if (typeof sessionStorage !== 'undefined') return sessionStorage; } catch (e) {}
+  return null;
+}
+
+function accesoAlmacenLocal(){
+  try { if (typeof localStorage !== 'undefined') return localStorage; } catch (e) {}
   return null;
 }
 
@@ -10203,17 +10213,15 @@ function accesoCargar(){
   }
   let usuarios = datos.usuarios.map(accesoUsuarioDesdeDato).filter(accesoUsuarioValido);
   if (!usuarios.length) return {v:1, usuarios:[], auditoria:[]};
-  let maestro = usuarios.filter(function(u){ return u.maestro; })[0];
-  if (!maestro){
-    maestro = usuarios.filter(function(u){ return u.rol === 'admin'; })[0] || usuarios[0];
-    maestro.maestro = true;
-  }
+  // El perfil maestro ya no se hereda del primer usuario: solo lo activa una
+  // credencial firmada. Se conserva el indicador guardado únicamente para que
+  // la sesión pueda restaurarse antes de aplicar la credencial maestra.
   usuarios.forEach(function(u){
     if (u.maestro){ u.rol = 'admin'; u.activo = true; }
   });
   if (!usuarios.some(function(u){ return u.rol === 'admin' && u.activo; })){
     const admin = usuarios.filter(function(u){ return u.rol === 'admin'; })[0] || usuarios[0];
-    admin.rol = 'admin'; admin.activo = true; admin.maestro = true;
+    admin.rol = 'admin'; admin.activo = true;
   }
   return {
     v:1,
@@ -10253,31 +10261,57 @@ function accesoHayUsuarios(){ accesoAsegurar(); return !!(ACCESO && ACCESO.usuar
 /* --------------------------------------------------------------- sesión */
 
 function accesoGuardarSesion(){
-  const almacen = accesoAlmacenSesion();
+  const sesion = accesoAlmacenSesion();
+  const local = accesoAlmacenLocal();
   try {
-    if (almacen){
-      if (SESION_ACCESO) almacen.setItem(CLAVE_SESION, JSON.stringify(SESION_ACCESO));
-      else almacen.removeItem(CLAVE_SESION);
+    if (SESION_ACCESO && SESION_ACCESO.maestra){
+      // La cuenta principal no caduca: su sesión sobrevive al cierre del
+      // navegador y se restaura en el mismo equipo.
+      if (sesion) sesion.removeItem(CLAVE_SESION);
+      if (local) local.setItem(CLAVE_SESION_MAESTRA, JSON.stringify(SESION_ACCESO));
+      else if (sesion) sesion.setItem(CLAVE_SESION_MAESTRA, JSON.stringify(SESION_ACCESO));
+    } else {
+      if (local) local.removeItem(CLAVE_SESION_MAESTRA);
+      if (sesion){
+        if (SESION_ACCESO) sesion.setItem(CLAVE_SESION, JSON.stringify(SESION_ACCESO));
+        else sesion.removeItem(CLAVE_SESION);
+      }
     }
   } catch (e) {}
 }
 
-function accesoRestaurarSesion(){
+function accesoLeerSesion(almacen, clave){
+  if (!almacen) return null;
   try {
-    const almacen = accesoAlmacenSesion();
-    if (!almacen) return null;
-    const raw = almacen.getItem(CLAVE_SESION);
+    const raw = almacen.getItem(clave);
     if (!raw) return null;
     const s = JSON.parse(raw);
     if (!s || !s.id || !isFinite(Number(s.expira))) return null;
     const u = (ACCESO ? ACCESO.usuarios : []).filter(function(x){ return x.id === s.id; })[0];
-    if (!u || !u.activo || Number(s.ver) !== Number(u.version) || Date.now() > Number(s.expira)) return null;
-    return {id:s.id, ver:Number(s.ver), expira:Number(s.expira), inicio:Number(s.inicio || Date.now())};
+    if (!u || !u.activo || Number(s.ver) !== Number(u.version)) return null;
+    if (s.maestra && !u.maestro) return null;
+    if (!s.maestra && Date.now() > Number(s.expira)) return null;
+    return s;
+  } catch (e) { return null; }
+}
+
+function accesoRestaurarSesion(){
+  try {
+    const sesion = accesoAlmacenSesion();
+    const local = accesoAlmacenLocal();
+    let s = accesoLeerSesion(sesion, CLAVE_SESION);
+    if (!s) s = accesoLeerSesion(local, CLAVE_SESION_MAESTRA);
+    if (!s) s = accesoLeerSesion(sesion, CLAVE_SESION_MAESTRA);
+    if (!s) return null;
+    return {id:s.id, ver:Number(s.ver), expira:Number(s.expira), maestra:!!s.maestra,
+      inicio:Number(s.inicio || Date.now())};
   } catch (e) { return null; }
 }
 
 function accesoAbrirSesion(u){
-  SESION_ACCESO = {id:u.id, ver:Number(u.version), expira:Date.now() + ACCESO_DURACION_MS, inicio:Date.now()};
+  const maestra = !!u.maestro;
+  SESION_ACCESO = {id:u.id, ver:Number(u.version), maestra:maestra,
+    expira:maestra ? 0 : Date.now() + ACCESO_DURACION_MS, inicio:Date.now()};
   accesoGuardarSesion();
 }
 
@@ -10285,11 +10319,12 @@ function accesoVerificarSesion(){
   accesoAsegurar();
   if (!SESION_ACCESO) return false;
   const u = accesoUsuarioActual();
-  if (!u || !u.activo || Number(SESION_ACCESO.ver) !== Number(u.version)){
+  if (!u || !u.activo || Number(SESION_ACCESO.ver) !== Number(u.version) ||
+      (SESION_ACCESO.maestra && !u.maestro)){
     SESION_ACCESO = null; accesoGuardarSesion();
     return false;
   }
-  if (Date.now() > Number(SESION_ACCESO.expira)){
+  if (!SESION_ACCESO.maestra && Date.now() > Number(SESION_ACCESO.expira)){
     SESION_ACCESO = null; accesoGuardarSesion();
     ACCESO_AVISO = 'La sesión expiró. Ingrese nuevamente.';
     ACCESO_AVISO_TIPO = 'oro';
@@ -10341,7 +10376,7 @@ function accesoInstalar(datos){
   accesoAsegurar();
   datos = datos || {};
   if (ACCESO.usuarios.length){
-    return {ok:false, error:'La cuenta principal ya existe. Inicie sesión con ella para crear más usuarios.'};
+    return {ok:false, error:'La cuenta administradora ya existe. Inicie sesión con ella para crear más usuarios.'};
   }
   const nombre = String(datos.nombre || '').trim();
   const usuario = accesoNormalizarUsuario(datos.usuario);
@@ -10357,14 +10392,14 @@ function accesoInstalar(datos){
   const sal = accesoHex(accesoAleatorio(16));
   const u = {
     id:'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
-    nombre:nombre, usuario:usuario, rol:'admin', activo:true, maestro:true,
+    nombre:nombre, usuario:usuario, rol:'admin', activo:true, maestro:false,
     sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
     iteraciones:ACCESO_ITERACIONES, version:1, creado:new Date().toISOString(),
     ultimoAcceso:'', intentos:[]
   };
   ACCESO.usuarios.push(u);
   accesoIniciarSesion(u);
-  accesoRegistrar('Creó la cuenta principal', u.usuario, u);
+  accesoRegistrar('Creó la cuenta administradora', u.usuario, u);
   accesoGuardar();
   ACCESO_AVISO = '';
   return {ok:true, usuario:accesoPublico(u)};
@@ -10392,6 +10427,28 @@ function accesoRegistrar(accion, detalle, actor){
     detalle:String(detalle || '')
   });
   if (ACCESO.auditoria.length > 200) ACCESO.auditoria = ACCESO.auditoria.slice(-200);
+}
+
+function accesoAplicarMaestroFirmado(usuarioId){
+  accesoAsegurar();
+  if (!ACCESO) return false;
+  ACCESO.usuarios.forEach(function(u){
+    u.maestro = !!usuarioId && u.id === usuarioId;
+    if (u.maestro){ u.rol = 'admin'; u.activo = true; }
+  });
+  if (SESION_ACCESO){
+    const u = accesoUsuarioActual();
+    if (!u || !u.activo){
+      SESION_ACCESO = null;
+    } else {
+      SESION_ACCESO.ver = Number(u.version);
+      SESION_ACCESO.maestra = !!u.maestro;
+      SESION_ACCESO.expira = u.maestro ? 0 : Date.now() + ACCESO_DURACION_MS;
+    }
+    accesoGuardarSesion();
+  }
+  accesoGuardar();
+  return true;
 }
 
 function accesoListarUsuarios(){
@@ -10544,7 +10601,7 @@ function vistaAcceso(){
   let h = '<div class="acceso-fondo"><div class="acceso-caja">';
   h += accesoSello();
   h += '<span class="acceso-etiqueta">' + (instalar ? 'PRIMER USO' : 'ACCESO LOCAL') + '</span>';
-  h += '<h2>' + (instalar ? 'Cree la cuenta principal' : 'Ingrese a REME') + '</h2>';
+  h += '<h2>' + (instalar ? 'Cree la cuenta administradora' : 'Ingrese a REME') + '</h2>';
   h += '<p class="acceso-intro">' + (instalar
     ? 'Esta será la cuenta administradora del sistema. Desde ella podrá crear los demás usuarios y asignarles un rol.'
     : 'Escriba su usuario y contraseña para continuar. La sesión vence a las 12 horas o al cerrar el navegador.') + '</p>';
@@ -10561,7 +10618,7 @@ function vistaAcceso(){
       '<input id="setup-clave2" class="inp" type="password" autocomplete="new-password" maxlength="200">' +
       '<button class="btn primario acceso-btn" data-accion="acceso-instalar">Crear cuenta y entrar</button>' +
       '</div>';
-    h += '<p class="acceso-pista">La cuenta principal no se puede desactivar ni perder el rol administrador. Su contraseña solo se cambia desde su propia sesión.</p>';
+    h += '<p class="acceso-pista">El perfil <b>master</b> no se hereda: se activa con una credencial firmada por el autor. Esta cuenta administra usuarios y datos, y paga las licencias de cada entidad y ejercicio.</p>';
   } else {
     h += '<div class="acceso-form">' +
       '<label for="login-usuario">Usuario</label>' +
@@ -10584,7 +10641,7 @@ function accesoCuentaHTML(){
   return '<div class="acceso-cuenta">' +
     '<div class="acceso-cuenta-nombre">' + escapar(u.nombre) + '</div>' +
     '<div class="acceso-cuenta-usuario">' + escapar(u.usuario) + '</div>' +
-    '<div class="acceso-cuenta-rol">' + escapar(rol ? rol.nombre : u.rol) + (u.maestro ? ' · principal' : '') + '</div>' +
+    '<div class="acceso-cuenta-rol">' + escapar(rol ? rol.nombre : u.rol) + (u.maestro ? ' · master' : '') + '</div>' +
     '<div class="acceso-cuenta-acciones">' +
     '<button class="btn mini" data-accion="tab" data-tab="acceso">Mi cuenta</button>' +
     '<button class="btn mini peligro" data-accion="acceso-salir">Salir</button>' +
@@ -10606,13 +10663,13 @@ function vistaAccesoApp(){
   const activos = usuarios.filter(function(x){ return x.activo; }).length;
   let h = '<div class="kpis">';
   h += kpi('Perfil', escapar(rol ? rol.nombre : u.rol), admin ? 'Acceso total' : (u.rol === 'contador' ? 'Edita y exporta' : 'Solo lectura'), '');
-  h += kpi('Sesión', u.maestro ? 'Cuenta principal' : 'Usuario local', 'Vence a las 12 horas', '');
+  h += kpi('Sesión', u.maestro ? 'Master firmado' : 'Usuario local', u.maestro ? 'Sesión abierta en este equipo' : 'Vence a las 12 horas', '');
   if (admin) h += kpi('Usuarios', String(usuarios.length), activos + ' activo(s)', '');
   h += '</div>';
 
   h += accesoAvisoHTML();
 
-  h += '<div class="card"><header><h3>Mi cuenta</h3><div class="der">' + pill(u.maestro ? 'Principal' : 'Usuario', u.maestro ? 'oro' : 'ok') + '</div></header><div class="cuerpo">';
+  h += '<div class="card"><header><h3>Mi cuenta</h3><div class="der">' + pill(u.maestro ? 'Master firmado' : 'Usuario', u.maestro ? 'oro' : 'ok') + '</div></header><div class="cuerpo">';
   h += '<div class="acceso-resumen">' +
     '<div><span>Nombre</span><b>' + escapar(u.nombre) + '</b></div>' +
     '<div><span>Usuario</span><b>' + escapar(u.usuario) + '</b></div>' +
@@ -10648,7 +10705,7 @@ function vistaAccesoApp(){
       const esActual = x.id === u.id;
       const protegido = x.maestro || esActual;
       h += '<tr>' +
-        '<td><b>' + escapar(x.nombre) + '</b>' + (x.maestro ? ' ' + pill('principal', 'oro') : '') + (esActual ? ' ' + pill('sesión actual', 'ok') : '') + '</td>' +
+        '<td><b>' + escapar(x.nombre) + '</b>' + (x.maestro ? ' ' + pill('master firmado', 'oro') : '') + (esActual ? ' ' + pill('sesión actual', 'ok') : '') + '</td>' +
         '<td class="mono">' + escapar(x.usuario) + '</td>' +
         '<td>' +
         (protegido
@@ -10658,7 +10715,7 @@ function vistaAccesoApp(){
         '<td>' + pill(x.activo ? 'Activo' : 'Inactivo', x.activo ? 'ok' : 'err') + '</td>' +
         '<td class="suave">' + escapar(accesoFechaHora(x.ultimoAcceso)) + '</td>' +
         '<td>' + (protegido
-          ? '<span class="suave">' + (x.maestro ? 'Protegida' : 'Sesión actual') + '</span>'
+          ? '<span class="suave">' + (x.maestro ? 'Master' : 'Sesión actual') + '</span>'
           : '<button class="btn mini' + (x.activo ? ' peligro' : '') + '" data-accion="acceso-toggle" data-id="' + escapar(x.id) + '">' + (x.activo ? 'Desactivar' : 'Activar') + '</button>') +
         '</td></tr>';
     });
@@ -10667,7 +10724,7 @@ function vistaAccesoApp(){
     const restablecibles = usuarios.filter(function(x){ return !x.maestro; });
     h += '<div class="card"><header><h3>Restablecer contraseña</h3></header><div class="cuerpo">';
     if (!restablecibles.length){
-      h += '<p class="ayuda">Todavía no hay usuarios distintos de la cuenta principal.</p>';
+      h += '<p class="ayuda">Todavía no hay usuarios distintos de la cuenta administradora.</p>';
     } else {
       h += '<div class="grid2">' +
         '<div class="campo"><label for="cr-usuario">Usuario</label><select id="cr-usuario" class="inp">' +
@@ -10847,10 +10904,440 @@ var ACCESO_API = {
   cuentaHTML: accesoCuentaHTML,
   enfocar: accesoEnfocar,
   tecla: accesoTecla,
-  iniciar: accesoInit
+  iniciar: accesoInit,
+  aplicarMaestro: accesoAplicarMaestroFirmado
 };
 
-accesoInit();
+/* ================================================================== LICENCIAS
+   Licencias de REME por entidad/RIF y ejercicio, firmadas offline con ECDSA
+   P-256. El producto solo contiene la clave pública: las licencias y la
+   credencial maestra se emiten con la clave privada que conserva el autor.
+   ========================================================================== */
+
+var CLAVE_LICENCIAS = 'ajuste31.licencias.v1';
+var CLAVE_MAESTRO_FIRMADO = 'ajuste31.maestro.v1';
+var LICENCIA_CLAVE_PUBLICA = '4af7b9742f55df65b54dbe08e7f97d605d42e3ad95724a17362166977bd1f6b7b769094ac53bc4eef4d4e2fcb593c9b50046e12479fbec5a427056b97c6faf78';
+var LICENCIA_PRECIO_USD = 40;
+var LICENCIAS = [];
+var LICENCIAS_INVALIDAS = 0;
+var MAESTRO_FIRMADO = null;
+var LICENCIA_AVISO = '';
+var LICENCIA_AVISO_TIPO = 'error';
+var LICENCIA_TABS_LIBRES = ['entidad', 'indices', 'plan', 'fichas', 'cartera', 'manual', 'acceso', 'licencias'];
+var LICENCIA_ACCIONES_SALIDA = ['exportar-xlsx', 'exportar-ajustado', 'exportar-word', 'flujo-xlsx',
+  'imprimir', 'cartera-exportar', 'cartera-exportar-todo'];
+
+var LICENCIA_CURVA = {
+  p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+  a: BigInt('0xffffffff00000001000000000000000000000000fffffffffffffffffffffffc'),
+  b: BigInt('0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b'),
+  n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  gx: BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
+  gy: BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')
+};
+
+function licenciaMod(a, m){ a %= m; return a < 0n ? a + m : a; }
+function licenciaInv(a, m){
+  let t = 0n, newt = 1n, r = m, newr = licenciaMod(a, m);
+  while (newr !== 0n){
+    const q = r / newr;
+    const tt = t - q * newt; t = newt; newt = tt;
+    const rr = r - q * newr; r = newr; newr = rr;
+  }
+  if (r !== 1n) return null;
+  return t < 0n ? t + m : t;
+}
+function licenciaPuntoSuma(P, Q){
+  if (!P) return Q;
+  if (!Q) return P;
+  const c = LICENCIA_CURVA;
+  let lam;
+  if (P.x === Q.x){
+    if (licenciaMod(P.y + Q.y, c.p) === 0n) return null;
+    const inv = licenciaInv(licenciaMod(2n * P.y, c.p), c.p);
+    if (inv === null) return null;
+    lam = licenciaMod((3n * P.x * P.x + c.a) * inv, c.p);
+  } else {
+    const inv = licenciaInv(licenciaMod(Q.x - P.x, c.p), c.p);
+    if (inv === null) return null;
+    lam = licenciaMod((Q.y - P.y) * inv, c.p);
+  }
+  const x3 = licenciaMod(lam * lam - P.x - Q.x, c.p);
+  const y3 = licenciaMod(lam * (P.x - x3) - P.y, c.p);
+  return {x:x3, y:y3};
+}
+function licenciaPuntoMul(k, P){
+  let R = null, Q = P;
+  while (k > 0n){
+    if (k & 1n) R = licenciaPuntoSuma(R, Q);
+    Q = licenciaPuntoSuma(Q, Q);
+    k >>= 1n;
+  }
+  return R;
+}
+function licenciaBytesABig(bytes, desde, hasta){
+  let s = '';
+  for (let i = desde; i < hasta; i++) s += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
+  return BigInt('0x' + (s || '0'));
+}
+function licenciaVerificarFirma(payloadHex, firmaHex, publicaHex){
+  try {
+    if (!/^[0-9a-f]+$/i.test(payloadHex) || (payloadHex.length % 2)) return false;
+    if (!/^[0-9a-f]{128}$/i.test(firmaHex)) return false;
+    const pub = String(publicaHex || LICENCIA_CLAVE_PUBLICA);
+    if (!/^[0-9a-f]{128}$/i.test(pub)) return false;
+    const c = LICENCIA_CURVA;
+    const x = BigInt('0x' + pub.slice(0, 64));
+    const y = BigInt('0x' + pub.slice(64, 128));
+    if (x >= c.p || y >= c.p) return false;
+    if (licenciaMod(y * y, c.p) !== licenciaMod(x * x * x + c.a * x + c.b, c.p)) return false;
+    const bytes = accesoDeHex(payloadHex);
+    const firma = accesoDeHex(firmaHex);
+    const r = licenciaBytesABig(firma, 0, 32);
+    const s = licenciaBytesABig(firma, 32, 64);
+    if (r <= 0n || r >= c.n || s <= 0n || s >= c.n) return false;
+    const hash = accesoSha256(bytes);
+    const z = licenciaBytesABig(hash, 0, 32);
+    const w = licenciaInv(s, c.n);
+    if (w === null) return false;
+    const u1 = licenciaMod(z * w, c.n);
+    const u2 = licenciaMod(r * w, c.n);
+    const G = {x:c.gx, y:c.gy};
+    const Q = {x:x, y:y};
+    const R = licenciaPuntoSuma(licenciaPuntoMul(u1, G), licenciaPuntoMul(u2, Q));
+    if (!R) return false;
+    return licenciaMod(R.x, c.n) === r;
+  } catch (e) { return false; }
+}
+function licenciaRif(valor){
+  return String(valor === undefined || valor === null ? '' : valor).trim().toUpperCase().replace(/\s+/g, '');
+}
+function licenciaAnioEntidad(estado){
+  if (!estado) return 0;
+  if (estado.anios && estado.anios.length) return Number(estado.anios[estado.anios.length - 1]);
+  const cierra = estado.empresa && estado.empresa.cierre ? String(estado.empresa.cierre) : '';
+  return /^\d{4}/.test(cierra) ? Number(cierra.slice(0, 4)) : 0;
+}
+function licenciaDecodificar(codigo){
+  try {
+    const texto = String(codigo === undefined || codigo === null ? '' : codigo).trim();
+    if (!texto || texto.length > 20000) return {ok:false, error:'Código de licencia vacío o demasiado largo.'};
+    const partes = texto.split('.');
+    if (partes.length !== 3 || partes[0] !== 'REME1') return {ok:false, error:'El formato del código no es de REME.'};
+    const payloadHex = partes[1], firmaHex = partes[2];
+    if (!/^[0-9a-f]+$/i.test(payloadHex) || (payloadHex.length % 2) || !/^[0-9a-f]{128}$/i.test(firmaHex)){
+      return {ok:false, error:'El código está incompleto o fue alterado.'};
+    }
+    if (!licenciaVerificarFirma(payloadHex, firmaHex, LICENCIA_CLAVE_PUBLICA)){
+      return {ok:false, error:'La firma de la licencia no es válida.'};
+    }
+    const bytes = accesoDeHex(payloadHex);
+    let payload;
+    try { payload = JSON.parse(new TextDecoder('utf-8').decode(bytes)); }
+    catch (e) { return {ok:false, error:'El contenido de la licencia no se puede leer.'}; }
+    if (!payload || payload.v !== 1 || (payload.tipo !== 'LICENCIA' && payload.tipo !== 'MAESTRO')){
+      return {ok:false, error:'El código no corresponde a una licencia de esta versión.'};
+    }
+    if (payload.tipo === 'LICENCIA'){
+      if (!licenciaRif(payload.rif) || !Number.isInteger(Number(payload.anio)) || Number(payload.anio) < 2000 || Number(payload.anio) > 2100){
+        return {ok:false, error:'La licencia no identifica un RIF y un ejercicio válidos.'};
+      }
+      if (!isFinite(Number(payload.montoUSD)) || Number(payload.montoUSD) < LICENCIA_PRECIO_USD){
+        return {ok:false, error:'La licencia no acredita el monto mínimo de USD ' + LICENCIA_PRECIO_USD + '.'};
+      }
+    }
+    payload.rif = payload.rif ? licenciaRif(payload.rif) : '';
+    payload.anio = payload.anio ? Number(payload.anio) : 0;
+    return {ok:true, payload:payload, payloadHex:payloadHex, firmaHex:firmaHex};
+  } catch (e) {
+    return {ok:false, error:'No se pudo verificar el código.'};
+  }
+}
+
+/* ------------------------------------------------------------- almacén */
+
+function licenciaLeerCodigos(){
+  try {
+    const local = accesoAlmacenLocal();
+    if (!local) return [];
+    const raw = local.getItem(CLAVE_LICENCIAS);
+    if (!raw) return [];
+    const lista = JSON.parse(raw);
+    return Array.isArray(lista) ? lista.filter(function(x){ return typeof x === 'string'; }) : [];
+  } catch (e) { return []; }
+}
+function licenciaGuardarCodigos(codigos){
+  try {
+    const local = accesoAlmacenLocal();
+    if (local) local.setItem(CLAVE_LICENCIAS, JSON.stringify(codigos));
+  } catch (e) {}
+}
+function licenciaLeerMaestro(){
+  try {
+    const local = accesoAlmacenLocal();
+    if (!local) return {estado:null, invalido:false};
+    const raw = local.getItem(CLAVE_MAESTRO_FIRMADO);
+    if (!raw) return {estado:null, invalido:false};
+    const store = JSON.parse(raw);
+    if (!store || typeof store.code !== 'string' || !store.usuarioId) return {estado:null, invalido:true};
+    const v = licenciaDecodificar(store.code);
+    if (!v.ok || v.payload.tipo !== 'MAESTRO') return {estado:null, invalido:true};
+    const u = (ACCESO ? ACCESO.usuarios : []).filter(function(x){ return x.id === store.usuarioId; })[0];
+    if (!u) return {estado:null, invalido:true};
+    if (v.payload.usuarioId && v.payload.usuarioId !== u.id) return {estado:null, invalido:true};
+    if (v.payload.usuario && licenciaRif(v.payload.usuario) !== licenciaRif(u.usuario)) return {estado:null, invalido:true};
+    return {estado:{payload:v.payload, code:store.code, usuarioId:u.id, usuario:u.usuario,
+      titular:v.payload.titular || u.nombre || 'Alejandro Carnevali'}, invalido:false};
+  } catch (e) { return {estado:null, invalido:true}; }
+}
+function licenciaCargarLista(codigos){
+  LICENCIAS = [];
+  LICENCIAS_INVALIDAS = 0;
+  (codigos || []).forEach(function(codigo){
+    const v = licenciaDecodificar(codigo);
+    if (v.ok && v.payload.tipo === 'LICENCIA'){
+      if (!LICENCIAS.some(function(x){ return x.codigo === codigo; })){
+        LICENCIAS.push({codigo:codigo, payload:v.payload});
+      }
+    } else {
+      LICENCIAS_INVALIDAS += 1;
+    }
+  });
+}
+function licenciaIniciar(){
+  const codigos = licenciaLeerCodigos();
+  licenciaCargarLista(codigos);
+  // Se conservan solo los códigos válidos.
+  licenciaGuardarCodigos(LICENCIAS.map(function(x){ return x.codigo; }));
+  const m = licenciaLeerMaestro();
+  MAESTRO_FIRMADO = m.estado;
+  if (m.invalido) {
+    try { const local = accesoAlmacenLocal(); if (local) local.removeItem(CLAVE_MAESTRO_FIRMADO); } catch (e) {}
+  }
+  if (typeof accesoAplicarMaestroFirmado === 'function'){
+    accesoAplicarMaestroFirmado(MAESTRO_FIRMADO ? MAESTRO_FIRMADO.usuarioId : null);
+  }
+  return true;
+}
+
+/* ------------------------------------------------------------ consulta */
+
+function licenciaEsMaster(){
+  const u = accesoActual();
+  return !!(u && u.maestro);
+}
+function licenciaActivaEntidad(estado){
+  if (!estado) return null;
+  const rif = licenciaRif(estado.empresa ? estado.empresa.rif : '');
+  const anio = licenciaAnioEntidad(estado);
+  if (!rif || !anio) return null;
+  for (let i = 0; i < LICENCIAS.length; i++){
+    const p = LICENCIAS[i].payload;
+    if (p.tipo === 'LICENCIA' && p.rif === rif && Number(p.anio) === anio) return p;
+  }
+  return null;
+}
+function licenciaVistaPermitida(tab){
+  if (licenciaEsMaster() || licenciaActivaEntidad(ESTADO)) return true;
+  return LICENCIA_TABS_LIBRES.indexOf(tab) >= 0;
+}
+function licenciaAccionPermitida(nombre){
+  if (licenciaEsMaster() || licenciaActivaEntidad(ESTADO)) return true;
+  return LICENCIA_ACCIONES_SALIDA.indexOf(nombre) < 0;
+}
+function licenciaEstado(){
+  const activa = licenciaActivaEntidad(ESTADO);
+  return {
+    master: licenciaEsMaster(),
+    maestro: MAESTRO_FIRMADO ? {titular:MAESTRO_FIRMADO.titular, usuario:MAESTRO_FIRMADO.usuario,
+      usuarioId:MAESTRO_FIRMADO.usuarioId} : null,
+    activa: activa,
+    rif: ESTADO && ESTADO.empresa ? licenciaRif(ESTADO.empresa.rif) : '',
+    anio: licenciaAnioEntidad(ESTADO),
+    precioUSD: LICENCIA_PRECIO_USD,
+    licencias: LICENCIAS.map(function(x){ return x.payload; }),
+    invalidas: LICENCIAS_INVALIDAS
+  };
+}
+
+/* ------------------------------------------------------------- activación */
+
+function licenciaActivar(codigo){
+  if (!sesionActiva()) return {ok:false, error:'Inicie sesión para activar una licencia.'};
+  const v = licenciaDecodificar(codigo);
+  if (!v.ok) return {ok:false, error:v.error};
+  if (v.payload.tipo !== 'LICENCIA') return {ok:false, error:'Ese código es una credencial maestra, no una licencia.'};
+  const code = String(codigo).trim();
+  const codigos = licenciaLeerCodigos();
+  if (codigos.indexOf(code) < 0) codigos.push(code);
+  licenciaGuardarCodigos(codigos);
+  licenciaCargarLista(codigos);
+  return {ok:true, payload:v.payload};
+}
+function maestroActivar(codigo){
+  if (!accesoPuede('usuarios')) return {ok:false, error:'Solo un administrador puede activar la credencial maestra.'};
+  const v = licenciaDecodificar(codigo);
+  if (!v.ok) return {ok:false, error:v.error};
+  if (v.payload.tipo !== 'MAESTRO') return {ok:false, error:'Ese código es una licencia, no una credencial maestra.'};
+  const u = accesoUsuarioActual();
+  if (!u) return {ok:false, error:'No hay una sesión activa.'};
+  if (v.payload.usuarioId && v.payload.usuarioId !== u.id) return {ok:false, error:'La credencial maestra está emitida para otra cuenta.'};
+  if (v.payload.usuario && licenciaRif(v.payload.usuario) !== licenciaRif(u.usuario)) return {ok:false, error:'La credencial maestra está emitida para otro usuario.'};
+  const store = {code:String(codigo).trim(), usuarioId:u.id, usuario:u.usuario};
+  try {
+    const local = accesoAlmacenLocal();
+    if (!local) return {ok:false, error:'Este navegador no permite guardar la credencial maestra.'};
+    local.setItem(CLAVE_MAESTRO_FIRMADO, JSON.stringify(store));
+  } catch (e) { return {ok:false, error:'No se pudo guardar la credencial maestra.'}; }
+  MAESTRO_FIRMADO = {payload:v.payload, code:store.code, usuarioId:u.id, usuario:u.usuario,
+    titular:v.payload.titular || u.nombre || 'Alejandro Carnevali'};
+  accesoAplicarMaestroFirmado(u.id);
+  return {ok:true, maestro:MAESTRO_FIRMADO};
+}
+
+/* --------------------------------------------------------------- interfaz */
+
+function licenciaAvisoHTML(){
+  if (!LICENCIA_AVISO) return '';
+  return '<div class="nota ' + (LICENCIA_AVISO_TIPO === 'ok' ? 'ok' : (LICENCIA_AVISO_TIPO === 'oro' ? 'oro' : 'rojo')) +
+    '" style="margin-bottom:14px">' + escapar(LICENCIA_AVISO) + '</div>';
+}
+function licenciaPrecioHTML(){
+  return '<p class="ayuda"><b>Precio:</b> USD ' + LICENCIA_PRECIO_USD.toFixed(2) +
+    ' por entidad/RIF y ejercicio. El comparativo del ejercicio anterior va incluido. El pago en bolívares se calcula a la tasa BCV acordada al emitir la licencia.</p>';
+}
+function licenciaFormularioActivacion(){
+  return '<div class="campo"><label for="lic-codigo">Código de licencia firmado</label>' +
+    '<textarea id="lic-codigo" class="inp" spellcheck="false" placeholder="REME1.…"></textarea>' +
+    '</div><p><button class="btn primario" data-accion="licencia-activar">Activar licencia</button></p>';
+}
+function vistaLicencias(estado, m){
+  const e = estado || ESTADO || {};
+  const emp = e.empresa || {};
+  const rif = licenciaRif(emp.rif);
+  const anio = licenciaAnioEntidad(e);
+  const activa = licenciaActivaEntidad(e);
+  const master = licenciaEsMaster();
+  const admin = accesoPuede('usuarios');
+  let h = '<div class="kpis">';
+  h += kpi('Ejercicio', anio ? String(anio) : '—', 'Presentación de ' + escapar(emp.nombre || 'la entidad'), '');
+  h += kpi('RIF', rif || '—', 'La licencia se ata a este RIF', '');
+  h += kpi('Precio', 'USD ' + LICENCIA_PRECIO_USD.toFixed(2), 'Por entidad/RIF y ejercicio', 'oro');
+  h += kpi('Estado', master ? 'Master firmado' : (activa ? 'Licencia activa' : 'Licencia pendiente'), master ? 'Acceso total sin pago' : (activa ? 'Ejercicio habilitado' : 'Ajuste, informe y salida bloqueados'), master || activa ? '' : 'alerta');
+  h += '</div>';
+
+  h += licenciaAvisoHTML();
+
+  h += '<div class="card"><header><h3>Licencia de la entidad activa</h3><div class="der">' +
+    (master ? pill('Master firmado', 'oro') : (activa ? pill('Activa', 'ok') : pill('Pendiente', 'err'))) +
+    '</div></header><div class="cuerpo">';
+  if (master){
+    h += '<p class="ayuda">Su cuenta tiene la <b>credencial maestra firmada</b> de ' + escapar(MAESTRO_FIRMADO ? MAESTRO_FIRMADO.titular : 'Alejandro Carnevali') +
+      '. No paga licencias y su sesión se conserva abierta en este equipo.</p>';
+  } else if (activa){
+    h += '<p><b>Ejercicio ' + escapar(String(activa.anio)) + ' · RIF ' + escapar(activa.rif) + '</b> habilitado.</p>' +
+      '<p class="ayuda">Licencia emitida el ' + escapar(activa.emitida || '—') +
+      ' por USD ' + Number(activa.montoUSD).toFixed(2) +
+      (Number(activa.tasaBCV) > 0 ? ' y Bs ' + fmt(Number(activa.bolivares) || 0) + ' a tasa BCV ' + fmt(Number(activa.tasaBCV) || 0) : '') +
+      '. El comparativo del ejercicio anterior queda incluido.</p>';
+  } else {
+    h += '<p><b>La licencia del ejercicio ' + (anio || '—') + ' para el RIF ' + (rif || '—') + ' está pendiente.</b></p>' +
+      '<p class="ayuda">Sin esa licencia no se pueden ver los estados ajustados, el flujo, el informe ni imprimir o exportar. ' +
+      'Sí puede cargar y corregir la información en Entidad, Índices, Plan, Fichas y Cartera.</p>' +
+      licenciaPrecioHTML() +
+      '<p class="ayuda">Después del pago, el administrador emite un código firmado a este RIF y ejercicio. ' +
+      'Péguelo abajo y actívelo. El código no se puede fabricar sin la clave privada del autor.</p>';
+  }
+  h += '<div class="separador"></div>' + licenciaFormularioActivacion();
+  h += '</div></div>';
+
+  h += '<div class="card"><header><h3>Licencias guardadas</h3><div class="der">' + pill(String(LICENCIAS.length), 'info') + '</div></header><div class="cuerpo sin">';
+  if (!LICENCIAS.length){
+    h += '<div class="cuerpo"><p class="ayuda">Todavía no hay licencias activadas en este navegador.</p></div>';
+  } else {
+    h += '<div class="envoltura-tabla"><table class="tbl compacta"><thead><tr><th>Ejercicio</th><th>RIF</th><th class="num">USD</th><th class="num">Tasa BCV</th><th class="num">Bs</th><th>Emitida</th></tr></thead><tbody>';
+    LICENCIAS.slice().sort(function(a, b){ return Number(b.payload.anio) - Number(a.payload.anio); }).forEach(function(x){
+      const p = x.payload;
+      h += '<tr><td>' + escapar(String(p.anio)) + '</td><td class="mono">' + escapar(p.rif) + '</td>' +
+        '<td class="num">' + fmt(Number(p.montoUSD) || 0) + '</td><td class="num">' + fmt(Number(p.tasaBCV) || 0) + '</td>' +
+        '<td class="num">' + fmt(Number(p.bolivares) || 0) + '</td><td class="suave">' + escapar(p.emitida || '—') + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  h += '</div></div>';
+
+  if (admin && !master){
+    h += '<div class="card"><header><h3>Credencial de maestro</h3><div class="der">' + pill('Solo el autor', 'oro') + '</div></header><div class="cuerpo">';
+    h += '<p class="ayuda">La cuenta <b>master</b> no se hereda del primer usuario: se activa con una credencial firmada por Alejandro Carnevali. ' +
+      'Al activarla, esta cuenta queda exenta de pagar licencias y su sesión se conserva abierta. El resto de los administradores paga por cada entidad y ejercicio.</p>';
+    h += '<div class="campo"><label for="master-codigo">Credencial maestra firmada</label>' +
+      '<textarea id="master-codigo" class="inp" spellcheck="false" placeholder="REME1.…"></textarea></div>' +
+      '<p><button class="btn primario" data-accion="maestro-activar">Activar credencial maestra</button></p>';
+    h += '</div></div>';
+  } else if (master){
+    h += '<div class="card"><header><h3>Credencial de maestro</h3><div class="der">' + pill('Activa', 'ok') + '</div></header><div class="cuerpo">' +
+      '<p class="ayuda">Esta cuenta es el <b>master firmado</b>. No paga licencias y su sesión se conserva abierta en este equipo.</p></div></div>';
+  }
+  return h;
+}
+function vistaBloqueoLicencia(){
+  const e = ESTADO || {};
+  const emp = e.empresa || {};
+  const rif = licenciaRif(emp.rif);
+  const anio = licenciaAnioEntidad(e);
+  let h = '<div class="card"><header><h3>Licencia requerida</h3><div class="der">' + pill('Ejercicio ' + (anio || '—'), 'err') + '</div></header><div class="cuerpo">';
+  h += licenciaAvisoHTML();
+  h += '<p><b>Para ajustar, consultar los estados o imprimir el ejercicio ' + (anio || '—') +
+    (rif ? ' del RIF ' + escapar(rif) : '') + ' se necesita su licencia.</b></p>';
+  if (!rif) h += '<p class="nota oro">Primero cargue el RIF de la entidad en <b>Entidad y período</b>.</p>';
+  h += '<p class="ayuda">El precio es <b>USD ' + LICENCIA_PRECIO_USD.toFixed(2) + '</b> por entidad/RIF y ejercicio. ' +
+    'El comparativo del ejercicio anterior va incluido. El pago en bolívares se calcula a la tasa BCV concertada al emitir la licencia.</p>';
+  h += '<p class="ayuda">Puede seguir cargando y corrigiendo datos en Entidad, Índices, Plan, Fichas y Cartera. ' +
+    'Cuando tenga el código firmado, péguelo aquí o en <b>Licencias</b>.</p>';
+  h += '<div class="separador"></div>' + licenciaFormularioActivacion();
+  h += '<p><button class="btn" data-accion="tab" data-tab="licencias">Ir a Licencias</button></p>';
+  h += '</div></div>';
+  return h;
+}
+
+function accionLicencia(nombre, el){
+  if (nombre === 'licencia-activar'){
+    const r = licenciaActivar(accesoValor('lic-codigo'));
+    LICENCIA_AVISO = r.ok ? 'Licencia ' + r.payload.anio + ' · ' + r.payload.rif + ' activada.' : r.error;
+    LICENCIA_AVISO_TIPO = r.ok ? 'ok' : 'error';
+    render();
+    return true;
+  }
+  if (nombre === 'maestro-activar'){
+    const r = maestroActivar(accesoValor('master-codigo'));
+    LICENCIA_AVISO = r.ok ? 'Credencial maestra activada. Esta cuenta queda exenta de licencias y con sesión persistente.' : r.error;
+    LICENCIA_AVISO_TIPO = r.ok ? 'ok' : 'error';
+    render();
+    return true;
+  }
+  return false;
+}
+
+if (typeof TABS !== 'undefined' && !TABS.some(function(t){ return t.id === 'licencias'; })){
+  TABS.push({id:'licencias', nombre:'Licencias', icono:'$'});
+}
+
+var LICENCIAS_API = {
+  iniciar: licenciaIniciar,
+  activar: licenciaActivar,
+  activarMaestro: maestroActivar,
+  estado: licenciaEstado,
+  activaEntidad: licenciaActivaEntidad,
+  vistaPermitida: licenciaVistaPermitida,
+  accionPermitida: licenciaAccionPermitida,
+  esMaster: licenciaEsMaster,
+  decodificar: licenciaDecodificar,
+  verificarFirma: licenciaVerificarFirma,
+  vista: vistaLicencias,
+  bloqueo: vistaBloqueoLicencia,
+  precioUSD: LICENCIA_PRECIO_USD,
+  clavePublica: LICENCIA_CLAVE_PUBLICA
+};
 
 /* ================================================================ MANUAL
    Manual de uso integrado. Explica el flujo de tres fases, los formularios,
@@ -10921,19 +11408,27 @@ function vistaManual(estado, m){
     '<li>Opcional: Node 24 para ejecutar la auditoría del proyecto.</li>' +
     '<li>Opcional: una copia del archivo <span class="mono">MANUAL.md</span> para imprimir o compartir la guía completa.</li>' +
     '</ul>';
-  h += '<p>La primera vez que abre el archivo, cree la <b>cuenta principal</b> (administrador). Después, el sistema arranca con el ' +
+  h += '<p>La primera vez que abre el archivo, cree la <b>cuenta administradora</b>. El perfil <b>master</b> no se hereda: se activa con ' +
+    'una credencial firmada por el autor. Después, el sistema arranca con el ' +
     '<b>caso demostración</b> (Comercializadora Andina, 2017–2020) para que pueda recorrer todas las pantallas sin cargar datos. ' +
     'Para trabajar con datos reales use <b>Cartera y carga masiva → Empezar en blanco</b> o <b>Nueva entidad</b>.</p>';
   h += '<div class="nota"><b>Dónde quedan los datos.</b> En el <span class="mono">localStorage</span> del navegador donde abre el archivo. ' +
     'Si borra los datos del sitio, cambia de navegador o de equipo, el trabajo no viaja solo: use <b>Exportar JSON</b> y luego <b>Importar JSON</b>. ' +
     'El respaldo JSON es la copia de seguridad recomendada antes de cualquier cambio grande.</div>';
   h += '<h4>Acceso local y usuarios</h4>' +
-    '<p>El acceso se administra en <b>Acceso y usuarios</b>. La cuenta principal no se desactiva, no pierde el rol administrador y su contraseña ' +
-    'solo se cambia desde su propia sesión. Desde ella se crean los demás usuarios y se elige un rol: <b>Administrador</b> (gestiona usuarios, ' +
-    'datos y exportaciones), <b>Contador</b> (edita, reexpresa y exporta) o <b>Consulta</b> (solo lectura y exportación).</p>' +
-    '<p>Las contraseñas se guardan con PBKDF2-HMAC-SHA256 y sal aleatoria, nunca en texto plano. La sesión vence a las 12 horas o al cerrar ' +
-    'el navegador. Tras 5 intentos fallidos la cuenta se bloquea 5 minutos. Los usuarios, la sesión y los datos viven solo en este navegador: ' +
-    'el acceso protege la interfaz local, no sustituye un servidor de autenticación ni cifra el almacenamiento del equipo.</p>';
+    '<p>El acceso se administra en <b>Acceso y usuarios</b>. El primer usuario es <b>administrador</b> y crea los demás usuarios con un rol: ' +
+    '<b>Administrador</b> (gestiona usuarios, datos y exportaciones), <b>Contador</b> (edita, reexpresa y exporta) o ' +
+    '<b>Consulta</b> (solo lectura y exportación). El <b>master</b> se activa con una credencial firmada por Alejandro Carnevali; no se hereda ' +
+    'del primer usuario. La cuenta master no paga licencias y su sesión se conserva abierta en el equipo.</p>' +
+    '<p>Las contraseñas se guardan con PBKDF2-HMAC-SHA256 y sal aleatoria, nunca en texto plano. La sesión normal vence a las 12 horas o al ' +
+    'cerrar el navegador. Tras 5 intentos fallidos la cuenta se bloquea 5 minutos. Los usuarios, la sesión y los datos viven solo en este ' +
+    'navegador: el acceso protege la interfaz local, no sustituye un servidor de autenticación ni cifra el almacenamiento del equipo.</p>' +
+    '<h4>Licencias y pago</h4>' +
+    '<p>Cada <b>entidad/RIF</b> y <b>ejercicio de presentación</b> requiere una licencia de <b>USD 40</b>; el comparativo del ejercicio ' +
+    'anterior va incluido. Sin licencia se pueden cargar datos, pero quedan bloqueados el panel, el flujo, el ajuste, el informe, la impresión ' +
+    'y las exportaciones. El pago es manual y se conviene en bolívares a la tasa BCV. El autor emite un código firmado (ECDSA P-256) que se ' +
+    'activa en <b>Licencias</b>; el producto solo contiene la clave pública. Es una protección offline: impide falsificar licencias sin la clave ' +
+    'privada, pero un usuario técnico que modifique el HTML podría alterar la comprobación.</p>';
 
   /* 3 */
   h += '<h3>3. La arquitectura de tres fases</h3>';
@@ -11937,6 +12432,7 @@ function plantillaApp(){
 
 function vistaActual(){
   const m = MODELO, e = ESTADO;
+  if (typeof licenciaVistaPermitida === 'function' && !licenciaVistaPermitida(TAB)) return vistaBloqueoLicencia();
   switch (TAB){
     case 'panel':   return vistaPanel(e, m);
     case 'flujo':   return vistaFlujo(e, m);
@@ -11950,6 +12446,7 @@ function vistaActual(){
     case 'notas':   return vistaNotas(e, m);
     case 'manual':  return vistaManual(e, m);
     case 'acceso':  return vistaAccesoApp(e, m);
+    case 'licencias': return vistaLicencias(e, m);
     case 'datos':   return vistaDatos(e, m);
     default:        return vistaPanel(e, m);
   }
@@ -12050,12 +12547,19 @@ function procesarArchivoIndice(archivo){
 function accion(nombre, el){
   if (!nombre) return;
   if (typeof accionAcceso === 'function' && accionAcceso(nombre, el)) return;
+  if (typeof accionLicencia === 'function' && accionLicencia(nombre, el)) return;
   if (typeof sesionActiva === 'function' && !sesionActiva()){
     render();
     return;
   }
   if (typeof accesoPuede === 'function' && !accesoPuede('editar') && ACCIONES_LECTURA.indexOf(nombre) < 0){
     avisar('error', 'Su perfil es de solo consulta. No puede modificar datos, usuarios ni configuración.');
+    render();
+    return;
+  }
+  if (typeof licenciaAccionPermitida === 'function' && !licenciaAccionPermitida(nombre)){
+    avisar('error', 'La licencia del ejercicio activo está pendiente. Active una licencia para imprimir o exportar.');
+    TAB = 'licencias';
     render();
     return;
   }
@@ -12689,6 +13193,7 @@ function onChange(ev){
 function init(){
   if (typeof document === 'undefined' || !document.getElementById('app')) return false;
   if (typeof accesoInit === 'function') accesoInit();
+  if (typeof licenciaIniciar === 'function') licenciaIniciar();
   ESTADO = cargarEstado();
   MODELO = calcular(ESTADO);
   try {
@@ -12809,7 +13314,15 @@ var API = {
   accesoCambiarClave: (typeof accesoCambiarClave !== 'undefined' ? accesoCambiarClave : null),
   accesoPuede: (typeof accesoPuede !== 'undefined' ? accesoPuede : null),
   sesionActiva: (typeof sesionActiva !== 'undefined' ? sesionActiva : null),
-  accesoHash: (typeof accesoHashClave !== 'undefined' ? accesoHashClave : null)
+  accesoHash: (typeof accesoHashClave !== 'undefined' ? accesoHashClave : null),
+  licencias: (typeof LICENCIAS_API !== 'undefined' ? LICENCIAS_API : null),
+  licenciaIniciar: (typeof licenciaIniciar !== 'undefined' ? licenciaIniciar : null),
+  licenciaActivar: (typeof licenciaActivar !== 'undefined' ? licenciaActivar : null),
+  licenciaEstado: (typeof licenciaEstado !== 'undefined' ? licenciaEstado : null),
+  maestroActivar: (typeof maestroActivar !== 'undefined' ? maestroActivar : null),
+  licenciaVistaPermitida: (typeof licenciaVistaPermitida !== 'undefined' ? licenciaVistaPermitida : null),
+  licenciaAccionPermitida: (typeof licenciaAccionPermitida !== 'undefined' ? licenciaAccionPermitida : null),
+  licenciaEsMaster: (typeof licenciaEsMaster !== 'undefined' ? licenciaEsMaster : null)
 };
 
 if (typeof globalThis !== 'undefined') globalThis.AJUSTE31 = API;
