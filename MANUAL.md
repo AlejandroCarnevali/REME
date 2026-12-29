@@ -10,7 +10,7 @@ Flujo de tres fases · formularios de trabajo · verificación de resultados
 | Autor | Alejandro Carnevali |
 | Marco | VEN-NIF PYME; NIIF para las PYMES (versión 2015); BA VEN-NIF vigentes; Sección 31 «Hiperinflación»; NIC 29 como referencia de reexpresión; NISR 4410 para el informe de preparación |
 | Alcance | Reexpresión de estados financieros, REME, comparativos, notas y alertas |
-| Dependencias | Ninguna. Un solo archivo, sin servidor, sin internet |
+| Dependencias | Un solo archivo. Funciona sin conexión; la tasa BCV se actualiza desde el servicio propio cuando hay red. |
 
 > Este manual describe el sistema tal como está construido. El flujo de la
 > aplicación toma los **dos últimos ejercicios** del modelo: el penúltimo es el
@@ -629,7 +629,9 @@ resultados acumulados de apertura. El sistema emite `FASE_A1_DESCUADRE` mientras
 falte esa historia; no es un error del flujo.
 
 **¿Funciona sin internet?**
-Sí. Todo el sistema es local; el INPC se carga desde el archivo que descargue del BCV.
+Sí. Todo el sistema es local; el INPC se carga desde el archivo que descargue del BCV. La
+tasa BCV USD/VES se consulta cuando hay red y se conserva la última conocida; el administrador
+también puede cargarla manualmente en **Licencias**.
 
 **¿Dónde está la guía completa?**
 En este archivo y en la pestaña **Manual de uso** dentro de la aplicación.

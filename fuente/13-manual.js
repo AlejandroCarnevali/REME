@@ -56,7 +56,8 @@ function vistaManual(estado, m){
   h += '<p><b>No sustituye el juicio del contador público.</b> Es una herramienta de cálculo y documentación: las alertas señalan ' +
     'inconsistencias que deben corregirse en los registros históricos antes de firmar. No calcula impuesto diferido, no consolida ' +
     'grupos económicos, no convierte moneda extranjera y no reemplaza los libros fiscales ni las declaraciones.</p>';
-  h += '<p>El producto es <b>un solo archivo</b> que se abre con doble clic. No necesita instalación, servidor ni conexión. ' +
+  h += '<p>El producto es <b>un solo archivo</b> que se abre con doble clic. No necesita instalación ni servidor y funciona sin conexión. ' +
+    'Cuando hay red consulta la tasa BCV en el servicio propio y conserva la última conocida. ' +
     'El trabajo se guarda en el navegador y se respalda con un archivo JSON. El INPC se carga desde el archivo .xls/.xlsx que descargue del BCV.</p>';
 
   /* 2 */
@@ -319,7 +320,8 @@ function vistaManual(estado, m){
     'deben revisarse y, si corresponden, documentarse en las notas.</p>';
   h += '<p><b>¿Puedo trabajar con más de dos ejercicios?</b> Sí. El flujo usa los dos últimos; los anteriores se arrastran en los acumulados y las fichas. ' +
     'Si los dos últimos no son consecutivos, el sistema lo advierte.</p>';
-  h += '<p><b>¿Funciona sin internet?</b> Sí. Todo el sistema es local; el INPC se carga desde el archivo que descargue del BCV.</p>';
+  h += '<p><b>¿Funciona sin internet?</b> Sí. Todo el sistema es local; el INPC se carga desde el archivo que descargue del BCV. ' +
+    'La tasa BCV se actualiza cuando hay red y se conserva la última conocida; el administrador también puede cargarla manualmente.</p>';
   h += '<p><b>¿Dónde está la guía completa?</b> En el archivo <span class="mono">MANUAL.md</span> de la carpeta del sistema, y en esta misma pantalla ' +
     'para consulta rápida.</p>';
 

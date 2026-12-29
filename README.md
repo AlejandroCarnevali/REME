@@ -6,8 +6,9 @@
 de presentación, siguiendo la **Sección 31 «Hiperinflación»** de la NIIF para las PYMES y la
 metodología del bosquejo `Ajuste de estados financieros.xlsx`.
 
-Es **un solo archivo** (`reme.html`) que se abre con doble clic: no necesita
-servidor, internet, instalación ni librerías. Guarda el trabajo en el navegador y exporta a
+Es **un solo archivo** (`reme.html`) que se abre con doble clic: no necesita servidor,
+instalación ni librerías. Funciona sin conexión; cuando hay red consulta la tasa BCV en el
+servicio propio y conserva la última conocida. Guarda el trabajo en el navegador y exporta a
 **XLSX**, **PDF**, **Word (.docx)** y **JSON**. La landing comercial está en `index.html`: es estática, no usa
 JavaScript ni recursos externos e incluye el contacto y el plugin flotante de WhatsApp.
 Para no perder datos de versiones anteriores se conservan la API `AJUSTE31` y la clave de
