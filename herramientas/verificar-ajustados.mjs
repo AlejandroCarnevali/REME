@@ -1,4 +1,4 @@
-﻿// Verificación real en Chrome: carga el INPC oficial, importa la plantilla
+// Verificación real en Chrome: carga el INPC oficial, importa la plantilla
 // histórica (sin INPC) y descarga el libro de estados ajustados con el botón
 // «Ajustados XLSX».
 // Uso: node herramientas/verificar-ajustados.mjs <historico.xlsx> [carpeta-descarga]
@@ -75,6 +75,8 @@ try {
   await cdp.enviar('Emulation.setDeviceMetricsOverride', { width:1600, height:1200, deviceScaleFactor:1, mobile:false });
   await cdp.enviar('Page.navigate', { url:'file:///' + join(RAIZ, 'reme.html').replace(/\\/g, '/') });
   await DORMIR(1800);
+  const acceso = await evaluar(cdp, `(()=>{const r=AJUSTE31.accesoInstalar({nombre:'Verificación automática',usuario:'verificacion@local',clave:'Verificacion123'}); if(r.ok) AJUSTE31.render(); return {ok:r.ok,error:r.error};})()`);
+  if (!acceso.ok) throw new Error('No se pudo iniciar la verificación: ' + acceso.error);
   await evaluar(cdp, 'window.confirm = () => true; window.alert = () => {}; true');
 
   const inicial = await evaluar(cdp, 'AJUSTE31.getEstado().anios.join(",")');

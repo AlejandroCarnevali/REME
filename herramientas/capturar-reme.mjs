@@ -126,6 +126,11 @@ try {
   const url = 'file:///' + join(RAIZ, 'reme.html').replace(/\\/g, '/');
   await cdp.enviar('Page.navigate', { url });
   await DORMIR(1800);
+  const acceso = await cdp.enviar('Runtime.evaluate', {
+    expression: `(()=>{const r=AJUSTE31.accesoInstalar({nombre:'Verificación automática',usuario:'verificacion@local',clave:'Verificacion123'}); if(r.ok) AJUSTE31.render(); return {ok:r.ok,error:r.error};})()`,
+    returnByValue: true
+  });
+  if (!acceso.result.value.ok) throw new Error('No se pudo iniciar la verificación: ' + acceso.result.value.error);
 
   for (const [archivo, ir] of VISITAS) {
     await cdp.enviar('Runtime.evaluate', { expression: 'window.scrollTo(0,0)' });

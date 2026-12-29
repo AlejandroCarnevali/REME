@@ -70,6 +70,8 @@ try {
   await cdp.enviar('Page.enable');
   await cdp.enviar('Page.navigate', { url: 'file:///' + join(RAIZ, 'reme.html').replace(/\\/g, '/') });
   await DORMIR(1800);
+  const acceso = await evaluar(cdp, `(()=>{const r=AJUSTE31.accesoInstalar({nombre:'Verificación automática',usuario:'verificacion@local',clave:'Verificacion123'}); if(r.ok) AJUSTE31.render(); return {ok:r.ok,error:r.error};})()`);
+  if (!acceso.ok) throw new Error('No se pudo iniciar la verificación: ' + acceso.error);
   await evaluar(cdp, 'window.confirm = () => true; window.alert = () => {}; true');
   await evaluar(cdp, 'document.querySelector(\'[data-accion="tab"][data-tab="notas"]\').click(); true');
   await DORMIR(800);

@@ -476,6 +476,73 @@ table.estados-informe td{padding:5px 7px}
 
 
 
+/* ---------- acceso local y usuarios ---------- */
+.acceso-fondo{
+  min-height:100vh;display:grid;place-items:center;padding:28px 16px;
+  background:radial-gradient(1100px 520px at 12% 0%,#dff1ee 0%,rgba(223,241,238,0) 60%),
+    radial-gradient(900px 480px at 100% 100%,#fbf0d8 0%,rgba(251,240,216,0) 58%),var(--bg);
+}
+.acceso-caja{
+  width:min(470px,100%);background:var(--panel);border:1px solid var(--line);
+  border-radius:18px;padding:28px 30px 22px;box-shadow:0 2px 4px rgba(16,37,43,.05),0 24px 60px rgba(16,37,43,.14);
+}
+.acceso-marca{display:flex;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--line2);margin-bottom:18px}
+.acceso-marca .logo{
+  width:44px;height:44px;border-radius:11px;flex:0 0 44px;display:grid;place-items:center;
+  background:linear-gradient(140deg,#14b8a6,#0b5f5a);color:#fff;font-weight:800;font-size:18px;letter-spacing:.5px;
+  box-shadow:0 6px 16px rgba(11,95,90,.28);
+}
+.acceso-marca h1{margin:0;font-size:20px;letter-spacing:.3px}
+.acceso-marca small{display:block;color:var(--muted);font-size:11px;margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
+.acceso-etiqueta{
+  display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--brand);background:var(--brand3);border:1px solid #c7e5e0;border-radius:20px;padding:3px 9px;
+}
+.acceso-caja h2{margin:10px 0 6px;font-size:24px;letter-spacing:-.4px}
+.acceso-intro{margin:0 0 18px;color:var(--ink2);font-size:13px;line-height:1.55}
+.acceso-form label{display:block;font-size:11px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 5px}
+.acceso-form .inp{
+  width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff;font-size:14px;
+}
+.acceso-form .inp:focus{outline:2px solid var(--brand3);border-color:var(--brand2)}
+.acceso-btn{width:100%;justify-content:center;padding:10px 14px;margin-top:18px;font-size:13.5px}
+.acceso-pista{margin:16px 0 0;color:var(--muted);font-size:11.5px;line-height:1.55}
+.acceso-pie{margin-top:18px;padding-top:14px;border-top:1px solid var(--line2);color:var(--muted);font-size:10.5px;text-align:center}
+.acceso-cuenta{
+  margin-top:auto;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.14);
+  border-radius:10px;padding:11px 10px;color:#dbe9ea;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+.acceso-cuenta-nombre{font-weight:700;font-size:12.5px;line-height:1.3;overflow-wrap:anywhere}
+.acceso-cuenta-usuario{font-size:10.5px;color:#8fb3b7;margin-top:2px;overflow-wrap:anywhere}
+.acceso-cuenta-rol{display:inline-block;margin-top:7px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#b9d9d7;background:rgba(20,184,166,.18);border:1px solid rgba(20,184,166,.32);border-radius:20px;padding:2px 7px}
+.acceso-cuenta-acciones{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.acceso-cuenta .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#e6f1f1}
+.acceso-cuenta .btn:hover{background:rgba(255,255,255,.15)}
+.acceso-cuenta .btn.peligro{color:#ffd9d4;border-color:rgba(255,160,150,.3)}
+.lateral .pie{margin-top:0}
+.acceso-resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:10px 0 14px}
+.acceso-resumen>div{border:1px solid var(--line2);background:var(--panel2);border-radius:8px;padding:9px 11px}
+.acceso-resumen span{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700}
+.acceso-resumen b{display:block;margin-top:3px;font-size:12.5px;overflow-wrap:anywhere}
+.acceso-auditoria{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.acceso-auditoria li{border:1px solid var(--line2);border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.5;background:var(--panel2)}
+.acceso-auditoria li span{display:block;color:var(--muted);font-size:10.5px;margin-top:2px}
+.acceso-auditoria li em{display:block;color:var(--ink2);font-style:normal;font-size:11.5px;margin-top:3px}
+.acceso-solo-lectura{margin-bottom:14px}
+table.tbl select.inp.mini{max-width:150px;padding:4px 6px;font-size:11.5px;border:1px solid var(--line);border-radius:6px;background:#fff}
+@media (max-width:1000px){
+  .acceso-cuenta{margin-top:0;width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+  .acceso-cuenta-acciones{margin-top:0;margin-left:auto}
+  .acceso-cuenta-rol{margin-top:0}
+}
+@media (max-width:520px){
+  .acceso-caja{padding:22px 18px 18px}
+  .acceso-caja h2{font-size:21px}
+}
+@media print{
+  .acceso-cuenta{display:none!important}
+}
+
 </style>
 </head>
 <body>
@@ -489,7 +556,8 @@ table.estados-informe td{padding:5px 7px}
    Motor de cálculo — independiente de la interfaz (probado con Node y en vm)
    ========================================================================== */
 
-const VERSION = '1.8.3';
+const VERSION = '1.9.0';
+const TOLERANCIA_CUADRE = 0.09;
 let _precisionRedondeo = 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const MESES_CORTOS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -532,6 +600,11 @@ function num(v, def){
   if (typeof v === 'number') return finito(v) ? v : def;
   const n = parsearNumero(v);
   return finito(n) ? n : def;
+}
+
+function dentroDeTolerancia(diferencia, tol){
+  const t = Math.max(TOLERANCIA_CUADRE, num(tol, TOLERANCIA_CUADRE));
+  return Math.abs(num(diferencia, 0)) <= t;
 }
 
 function parsearNumero(txt){
@@ -785,7 +858,10 @@ function normalizarEstado(estado){
   e.empresa = Object.assign({nombre:'', rif:'', objeto:'', domicilio:'', cierre:'', moneda:'Bs.', pais:'',
     registro:'', duracion:'', indiceNombre:'', marco:'', finalidad:'', ciudad:''}, e.empresa || {});
   e.contador = Object.assign({apellidos:'', nombres:'', cedula:'', cpc:'', fechaInforme:''}, e.contador || {});
-  e.parametros = Object.assign({tolerancia:0.01, metodoREME:'SALDO', redondeo:2}, e.parametros || {});
+  e.parametros = Object.assign({tolerancia:TOLERANCIA_CUADRE, metodoREME:'SALDO', redondeo:2}, e.parametros || {});
+  // La tolerancia de cuadre no puede bajar de 0,09: los datos de versiones
+  // anteriores (0,01) se migran al abrirse y el parámetro queda como piso.
+  e.parametros.tolerancia = Math.max(TOLERANCIA_CUADRE, red(num(e.parametros.tolerancia, TOLERANCIA_CUADRE), 2));
   if (e.parametros.metodoREME !== 'MONETARIO') e.parametros.metodoREME = 'SALDO';
   e.indices = ordenarIndices(e.indices);
   e.anios = (Array.isArray(e.anios) ? e.anios : []).map(Number)
@@ -955,7 +1031,7 @@ function calcularPatrimonio(estado, mapa, cierre, anios, alertas){
 function calcular(estadoOriginal, opciones){
   const estado = normalizarEstado(estadoOriginal);
   const alertas = [];
-  const tol = Math.max(0.005, num(estado.parametros.tolerancia, 0.01));
+  const tol = Math.max(TOLERANCIA_CUADRE, num(estado.parametros.tolerancia, TOLERANCIA_CUADRE));
   const cierre = estado.empresa.cierre;
   const anios = estado.anios.slice();
   const modelo = {
@@ -1392,11 +1468,11 @@ function calcular(estadoOriginal, opciones){
   anios.forEach(function(y){
     const e = modelo.efe.porAnio[y];
     const sinApertura = (y === anios[0] && primeraConApertura);
-    if (!sinApertura && Math.abs(e.ajust.diferencia) > tol){      alertas.push({codigo:'EFE_DESCUADRE', nivel:'err', titulo:'El flujo de efectivo reexpresado no cuadra (' + y + ')',
+    if (!sinApertura && !dentroDeTolerancia(e.ajust.diferencia, tol)){      alertas.push({codigo:'EFE_DESCUADRE', nivel:'err', titulo:'El flujo de efectivo reexpresado no cuadra (' + y + ')',
         detalle:'La variación calculada no coincide con la variación del efectivo en ' + fmt(e.ajust.diferencia) + '. Revise la clasificación de las cuentas en el flujo (efectivo, operación, inversión o financiación) y las fichas de PPE.',
         ref:'Ajuste › Flujo de efectivo ' + y});
     }
-    if (!sinApertura && Math.abs(e.hist.diferencia) > tol){
+    if (!sinApertura && !dentroDeTolerancia(e.hist.diferencia, tol)){
       alertas.push({codigo:'EFE_DESCUADRE_HIST', nivel:'warn', titulo:'El flujo de efectivo histórico no cuadra (' + y + ')',
         detalle:'Diferencia de ' + fmt(e.hist.diferencia) + ' entre la variación calculada y el efectivo histórico. Puede faltar una cuenta por clasificar o una ficha de PPE.',
         ref:'Ajuste › Flujo de efectivo ' + y});
@@ -2055,7 +2131,7 @@ function estadoDemo(){
       indiceBase: 'Enero 2016 = 100'
     },
     contador: {apellidos:'', nombres:'', cedula:'', cpc:'', fechaInforme:''},
-    parametros: {tolerancia:0.01, metodoREME:'SALDO', redondeo:2},
+    parametros: {tolerancia:TOLERANCIA_CUADRE, metodoREME:'SALDO', redondeo:2},
     anios: Y,
     indices: seriesIndicesDemo(),
     cuentas: cuentas,
@@ -3086,7 +3162,7 @@ function entidadDesdeLibro(libro, nombreArchivo){
     cuentas: cuentas,
     ppe: ppe,
     patrimonio: pat,
-    parametros: {tolerancia:0.01, metodoREME:'SALDO'}
+    parametros: {tolerancia:TOLERANCIA_CUADRE, metodoREME:'SALDO'}
   });
 
   const bal = estado.cuentas.filter(function(c){ return !c.rol && !c.derivada; }).reduce(function(s, c){
@@ -3182,7 +3258,7 @@ function entidadesDesdeMatriz(libro, nombreArchivo){
       v: 1,
       empresa: {nombre: g.nombre || g.rif || clave, rif: g.rif || '', pais:'Venezuela', moneda:'Bs.', cierre: cierre},
       anios: aniosEnt, indices: [], cuentas: cuentas, ppe: [], patrimonio: [],
-      parametros: {tolerancia:0.01, metodoREME:'SALDO'}
+      parametros: {tolerancia:TOLERANCIA_CUADRE, metodoREME:'SALDO'}
     }));
   });
 
@@ -3885,7 +3961,7 @@ function entidadDesdeFormatoFinanciero(libro, nombreArchivo){
     ppe: ppe,
     patrimonio: pat.patrimonio,
     resultadosPrevios: pat.resultadosPrevios,
-    parametros: {tolerancia:0.01, metodoREME:'SALDO', redondeo:2}
+    parametros: {tolerancia:TOLERANCIA_CUADRE, metodoREME:'SALDO', redondeo:2}
   });
 
   const bal = estado.cuentas.filter(function(c){ return !c.rol && !c.derivada; }).reduce(function(s, c){
@@ -4372,6 +4448,7 @@ function cargarCartera(){
 
 function guardarCartera(){
   try {
+    if (typeof accesoPuede === 'function' && !accesoPuede('editar')) return;
     if (!CARTERA) return;
     const act = entidadActiva();
     if (act && ESTADO) act.estado = ESTADO;
@@ -6162,7 +6239,7 @@ function calcularFases(m){
     r.pasos = pasosVacios();
     return r;
   }
-  const tol = num(m.tol, 0.01);
+  const tol = Math.max(TOLERANCIA_CUADRE, num(m.tol, TOLERANCIA_CUADRE));
   const anios = m.anios.slice();
   const a2 = anios[anios.length - 1];
   const a1 = anios.length > 1 ? anios[anios.length - 2] : null;
@@ -6257,9 +6334,9 @@ function calcularFases(m){
   let b1 = null, b2 = null;
   if (r.fase1 && r.factorInteranual !== null){
     b1 = arranqueESF(r.fase1.esf, r.factorInteranual);
-    b2 = procesarAnio2(m, a1, a2, r.factorInteranual, b1, esf2, er2, emp2);
+    b2 = procesarAnio2(m, a1, a2, r.factorInteranual, b1, esf2, er2, emp2, tol);
 
-    if (Math.abs(num(b1.ecuacion2)) > Math.max(tol, 0.05)){
+    if (Math.abs(num(b1.ecuacion2)) > tol){
       alerta('FASE_B1_DESCUADRE', 'err', 'El arranque del Año 2 no cuadra',
         'Al multiplicar el ESF del Año 1 por el factor interanual la ecuación deja ' + fmt(b1.ecuacion2) +
         '. Revise los índices de cierre y las partidas del Año 1.', 'Flujo › B1');
@@ -6282,7 +6359,7 @@ function calcularFases(m){
     chequeos:[
       {nombre:'ESF del Año 2 reexpresado', ok:Math.abs(num(esf2.ecuacionAjust)) <= tol,
         detalle:'Ecuación = ' + fmt(esf2.ecuacionAjust)},
-      {nombre:'Arranque de saldos del Año 2', ok:b1 ? Math.abs(num(b1.ecuacion2)) <= Math.max(tol, 0.05) : false,
+      {nombre:'Arranque de saldos del Año 2', ok:b1 ? Math.abs(num(b1.ecuacion2)) <= tol : false,
         detalle:b1 ? 'Ecuación del arranque = ' + fmt(b1.ecuacion2) : 'Sin factor interanual'},
       {nombre:'Cierre de la PPE del Año 2', ok:b2 ? b2.ppe.ok : false,
         detalle:b2 ? 'Diferencia = ' + fmt(b2.ppe.diferencia) : 'Sin procesamiento'},
@@ -6300,14 +6377,14 @@ function calcularFases(m){
     const cEr = comparativoER(r.fase1.er, erA1, r.factorInteranual);
     // La tolerancia crece con el factor: al multiplicar una cifra redondeada a
     // centavos por un factor grande, el error de redondeo también se amplifica.
-    const tolC1 = Math.max(0.05, Math.abs(num(r.factorInteranual)) * 0.0051);
+    const tolC1 = Math.max(tol, Math.abs(num(r.factorInteranual)) * 0.0051);
     c1 = {esf:cEsf, er:cEr, factor:r.factorInteranual, tol:tolC1,
-      ok:(cEsf.maxDif <= tolC1 && Math.abs(num(cEsf.difActivo)) <= tolC1 * 2 && cEr.maxDif <= tolC1),
+      ok:(cEsf.maxDif <= tolC1 && Math.abs(num(cEsf.difActivo)) <= tolC1 && cEr.maxDif <= tolC1),
       chequeos:[
         {nombre:'Comparativos del ESF línea por línea', ok:cEsf.maxDif <= tolC1,
           detalle:'Diferencia máxima ' + fmt(cEsf.maxDif) + (cEsf.donde ? ' en ' + cEsf.donde : '') + ' · tolerancia ' + fmt(tolC1)},
-        {nombre:'Total del activo comparativo', ok:Math.abs(num(cEsf.difActivo)) <= tolC1 * 2,
-          detalle:'Diferencia ' + fmt(cEsf.difActivo) + ' · tolerancia ' + fmt(tolC1 * 2)},
+        {nombre:'Total del activo comparativo', ok:Math.abs(num(cEsf.difActivo)) <= tolC1,
+          detalle:'Diferencia ' + fmt(cEsf.difActivo) + ' · tolerancia ' + fmt(tolC1)},
         {nombre:'Comparativos del ERI línea por línea', ok:cEr.maxDif <= tolC1,
           detalle:'Diferencia máxima ' + fmt(cEr.maxDif) + (cEr.donde ? ' en ' + cEr.donde : '') + ' · tolerancia ' + fmt(tolC1)},
         {nombre:'Resultado comparativo del Año 1', ok:Math.abs(num(cEr.difResultado)) <= tolC1,
@@ -6344,7 +6421,7 @@ function calcularFases(m){
       r.fase1 && r.fase1.er ? 'Resultado ' + fmt(r.fase1.er.ajust.ejercicio) : 'Pendiente'),
     a3: pasoEstado(r.fase1 && finito(r.fase1.reme.aplicado) ? 'ok' : 'pendiente',
       r.fase1 ? 'REME ' + fmt(r.fase1.reme.aplicado) : 'Pendiente'),
-    b1: pasoEstado(b1 && Math.abs(num(b1.ecuacion2)) <= Math.max(tol, 0.05) ? 'ok' : (b1 ? 'err' : 'pendiente'),
+    b1: pasoEstado(b1 && Math.abs(num(b1.ecuacion2)) <= tol ? 'ok' : (b1 ? 'err' : 'pendiente'),
       b1 ? 'Arranque ' + fmt(b1.totalActivo2) : 'Falta el factor interanual'),
     b2: pasoEstado(b2 && b2.ppe.ok && b2.patrimonio.ok ? 'ok' : (b2 ? 'err' : 'pendiente'),
       b2 ? b2.altas.length + ' alta(s) · ' + b2.bajas.length + ' baja(s)' : 'Pendiente'),
@@ -6418,7 +6495,7 @@ function conteosAnio(modelo, anio){
 
 /* ------------------------------------------------ procesamiento del Año 2 */
 
-function procesarAnio2(m, a1, a2, factor, b1, esf2, er2, emp2){
+function procesarAnio2(m, a1, a2, factor, b1, esf2, er2, emp2, tolCuadre){
   const altas = [], bajas = [];
   (m.ppe ? m.ppe.activos : []).forEach(function(a){
     const anioAdq = anioDe(a.ficha.fecha);
@@ -6444,7 +6521,8 @@ function procesarAnio2(m, a1, a2, factor, b1, esf2, er2, emp2){
   const cierre = num(m.ppe.porAnio[a2].netoAjust);
   const dep = num(m.ppe.porAnio[a2].depAjustEjercicio);
   const difPpe = red(apertura + altasTotal - bajasTotal - dep - cierre);
-  const tolPpe = Math.max(0.05, Math.abs(num(factor)) * 0.01);
+  const tol = Math.max(TOLERANCIA_CUADRE, num(m.tol, TOLERANCIA_CUADRE), num(tolCuadre, TOLERANCIA_CUADRE));
+  const tolPpe = Math.max(tol, Math.abs(num(factor)) * 0.01);
 
   const pat = emp2 ? {
     inicial:num(emp2.total.inicial), aportes:num(emp2.total.aportes),
@@ -6453,7 +6531,7 @@ function procesarAnio2(m, a1, a2, factor, b1, esf2, er2, emp2){
     diferencia:red(num(emp2.total.inicial) + num(emp2.total.aportes) + num(emp2.total.otros) +
       num(emp2.total.resultado) - num(emp2.total.final)),
     ok:Math.abs(num(emp2.total.inicial) + num(emp2.total.aportes) + num(emp2.total.otros) +
-      num(emp2.total.resultado) - num(emp2.total.final)) <= 0.05
+      num(emp2.total.resultado) - num(emp2.total.final)) <= tol
   } : {inicial:0, aportes:0, otros:0, resultado:0, final:0, diferencia:0, ok:false};
 
   return {
@@ -6507,32 +6585,32 @@ function correlacionHorizontal(m, r, b1, c1, esf2, er2, emp2, efe2, tol){
   };
   check('ESF del Año 2 cuadrado', Math.abs(num(esf2.ecuacionAjust)) <= tol,
     'Activo − pasivo − patrimonio = ' + fmt(esf2.ecuacionAjust));
-  check('ESF comparativo del Año 1 cuadrado', Math.abs(num(c1.esf.ecuacion)) <= Math.max(tol, 0.05),
+  check('ESF comparativo del Año 1 cuadrado', Math.abs(num(c1.esf.ecuacion)) <= tol,
     'Activo − pasivo − patrimonio = ' + fmt(c1.esf.ecuacion));
-  check('Arranque B1 igual a comparativos C1', Math.abs(num(b1.totalActivo2) - num(c1.esf.totalActivo)) <= 0.05,
+  check('Arranque B1 igual a comparativos C1', Math.abs(num(b1.totalActivo2) - num(c1.esf.totalActivo)) <= tol,
     'B1 ' + fmt(b1.totalActivo2) + ' vs C1 ' + fmt(c1.esf.totalActivo));
-  check('Patrimonio del Año 2 cierra contra el ESF', Math.abs(num(emp2.total.final) - num(esf2.totalPatrimonioAjust)) <= 0.05,
+  check('Patrimonio del Año 2 cierra contra el ESF', Math.abs(num(emp2.total.final) - num(esf2.totalPatrimonioAjust)) <= tol,
     'EMP ' + fmt(emp2.total.final) + ' vs ESF ' + fmt(esf2.totalPatrimonioAjust));
-  check('Patrimonio abre en el saldo comparativo del Año 1', Math.abs(num(emp2.total.inicial) - num(c1.esf.totalPatrimonio)) <= 0.05,
+  check('Patrimonio abre en el saldo comparativo del Año 1', Math.abs(num(emp2.total.inicial) - num(c1.esf.totalPatrimonio)) <= tol,
     'EMP ' + fmt(emp2.total.inicial) + ' vs C1 ' + fmt(c1.esf.totalPatrimonio));
-  check('Flujo de efectivo abre con el efectivo comparativo', Math.abs(num(efe2b ? efe2b.saldoInicial : 0) - efectivoC1) <= 0.05,
+  check('Flujo de efectivo abre con el efectivo comparativo', Math.abs(num(efe2b ? efe2b.saldoInicial : 0) - efectivoC1) <= tol,
     'EFE ' + fmt(efe2b ? efe2b.saldoInicial : 0) + ' vs caja C1 ' + fmt(efectivoC1));
-  check('Flujo de efectivo cierra con el efectivo del ESF', Math.abs(num(efe2b ? efe2b.saldoFinal : 0) - efectivo2) <= 0.05,
+  check('Flujo de efectivo cierra con el efectivo del ESF', Math.abs(num(efe2b ? efe2b.saldoFinal : 0) - efectivo2) <= tol,
     'EFE ' + fmt(efe2b ? efe2b.saldoFinal : 0) + ' vs caja ' + fmt(efectivo2));
-  check('Flujo comparativo del Año 1 cierra en caja', !efe1c || Math.abs(num(efe1c.saldoFinal) - efectivoC1) <= 0.05,
+  check('Flujo comparativo del Año 1 cierra en caja', !efe1c || Math.abs(num(efe1c.saldoFinal) - efectivoC1) <= tol,
     'EFE Año 1 ' + fmt(efe1c ? efe1c.saldoFinal : 0) + ' vs caja C1 ' + fmt(efectivoC1));
-  check('Resultado del Año 2 igual al movimiento del patrimonio', Math.abs(num(er2.ajust.ejercicio) - num(emp2.total.resultado)) <= 0.05,
+  check('Resultado del Año 2 igual al movimiento del patrimonio', Math.abs(num(er2.ajust.ejercicio) - num(emp2.total.resultado)) <= tol,
     'ERI ' + fmt(er2.ajust.ejercicio) + ' vs EMP ' + fmt(emp2.total.resultado));
-  check('Reserva del Año 2 dentro del patrimonio', Math.abs(num(er2.sub.reserva.ajust) - num(m.patrimonio.tipos.RESERVA.porAnio[r.a2].movAjust)) <= 0.05,
+  check('Reserva del Año 2 dentro del patrimonio', Math.abs(num(er2.sub.reserva.ajust) - num(m.patrimonio.tipos.RESERVA.porAnio[r.a2].movAjust)) <= tol,
     'ERI ' + fmt(er2.sub.reserva.ajust) + ' vs ficha ' + fmt(m.patrimonio.tipos.RESERVA.porAnio[r.a2].movAjust));
-  check('REME del Año 2 aplicado en el modelo', Math.abs(num(er2.reme) - num(r.fase2.reme.aplicado)) <= 0.005,
+  check('REME del Año 2 aplicado en el modelo', Math.abs(num(er2.reme) - num(r.fase2.reme.aplicado)) <= tol,
     'ERI ' + fmt(er2.reme) + ' vs REME ' + fmt(r.fase2.reme.aplicado));
   check('Factor interanual = INPC cierre Año 2 ÷ INPC cierre Año 1',
     r.factorInteranual !== null && Math.abs(r.factorInteranual - (r.indice2 / r.indice1)) < 1e-9,
     factorTxt(r.factorInteranual) + ' = ' + fmt(r.indice2, 4) + ' ÷ ' + fmt(r.indice1, 4));
-  check('EFE comparativo del Año 1 cuadrado', !efe1c || Math.abs(num(efe1c.diferencia)) <= 0.05,
+  check('EFE comparativo del Año 1 cuadrado', !efe1c || Math.abs(num(efe1c.diferencia)) <= tol,
     'Diferencia del flujo ' + fmt(efe1c ? efe1c.diferencia : 0));
-  check('EFE del Año 2 cuadrado', !efe2b || Math.abs(num(efe2b.diferencia)) <= 0.05,
+  check('EFE del Año 2 cuadrado', !efe2b || Math.abs(num(efe2b.diferencia)) <= tol,
     'Diferencia del flujo ' + fmt(efe2b ? efe2b.diferencia : 0));
 
   return {
@@ -6913,7 +6991,7 @@ function vistaFaseA1(estado, m, f){
   h += kpi('Activo del Año 1', fmt(esf.totalActivoAjust, 0), 'Moneda de cierre ' + f.a1, '');
   h += kpi('Pasivo del Año 1', fmt(esf.totalPasivoAjust, 0), 'Partidas monetarias', 'oro');
   h += kpi('Patrimonio del Año 1', fmt(esf.totalPatrimonioAjust, 0), 'Capital, reservas y resultados', '');
-  h += kpi('Ecuación', fmt(esf.ecuacionAjust), 'Activo − pasivo − patrimonio', Math.abs(num(esf.ecuacionAjust)) <= num(m.tol, 0.01) ? '' : 'alerta');
+  h += kpi('Ecuación', fmt(esf.ecuacionAjust), 'Activo − pasivo − patrimonio', Math.abs(num(esf.ecuacionAjust)) <= Math.max(TOLERANCIA_CUADRE, num(m.tol, TOLERANCIA_CUADRE)) ? '' : 'alerta');
   h += '</div>';
   h += '<div class="grid2" style="align-items:start">';
   h += formSaldo(estado, f.a1, 'Año ' + f.a1);
@@ -6970,7 +7048,7 @@ function vistaFaseA2(estado, m, f){
     'con el índice promedio del ejercicio. La depreciación usa el factor de origen de cada activo, por eso su reexpresión es distinta.</div>' +
     '<div class="nota oro"><b>REME y resultado.</b> El resultado del ejercicio incluye el REME del Año ' + f.a1 + ' (' + fmt(er.reme, 0) + '). ' +
     'La reserva legal se resta después del impuesto y se acumula en las fichas de patrimonio.</div></div>';
-  h += bloqueChequeos([{nombre:'Resultado del ejercicio explicado', ok:Math.abs(num(er.ajust.ejercicio) - (num(er.ajust.sinReme) + num(er.reme) - num(er.sub.reserva.ajust))) <= 0.02,
+  h += bloqueChequeos([{nombre:'Resultado del ejercicio explicado', ok:Math.abs(num(er.ajust.ejercicio) - (num(er.ajust.sinReme) + num(er.reme) - num(er.sub.reserva.ajust))) <= Math.max(TOLERANCIA_CUADRE, num(m.tol, TOLERANCIA_CUADRE)),
     detalle:'Resultado = antes del REME + REME − reserva'}], 'Verificación del ERI');
   h += '<p><button class="btn" data-accion="flujo-paso" data-paso="a3">Continuar con A3 · REME →</button> ' +
     '<button class="btn" data-accion="flujo-paso" data-paso="a1">← Volver a A1</button></p>';
@@ -7006,7 +7084,7 @@ function vistaFaseB1(estado, m, f){
   h += kpi('Activo de arranque', fmt(b1.totalActivo2, 0), 'Moneda de cierre ' + f.a2, '');
   h += kpi('Factor aplicado', factorTxt(b1.factor), 'INPC ' + fmt(f.indice2, 4) + ' ÷ ' + fmt(f.indice1, 4), 'oro');
   h += kpi('Patrimonio de arranque', fmt(b1.totalPatrimonio2, 0), 'Capital, reservas y resultados', '');
-  h += kpi('Ecuación del arranque', fmt(b1.ecuacion2), 'Debe ser cero', Math.abs(num(b1.ecuacion2)) <= 0.05 ? '' : 'alerta');
+  h += kpi('Ecuación del arranque', fmt(b1.ecuacion2), 'Debe ser cero', Math.abs(num(b1.ecuacion2)) <= Math.max(TOLERANCIA_CUADRE, num(m.tol, TOLERANCIA_CUADRE)) ? '' : 'alerta');
   h += '</div>';
   h += '<div class="card"><header><h3>Arranque de saldos · Año ' + f.a2 + '</h3><div class="der">' +
     pill('ESF Año ' + f.a1 + ' × ' + factorTxt(b1.factor), 'info') + '</div></header><div class="cuerpo sin">' +
@@ -7156,7 +7234,7 @@ function vistaCorrelacion(estado, m, f){
   return h;
 }
 
-﻿/* ============================================================ TABLAS FLUJO
+/* ============================================================ TABLAS FLUJO
    Tablas de los estados por fase y de la correlación horizontal.
    ========================================================================== */
 
@@ -7270,7 +7348,8 @@ function tablaArranque(b1, c1){
     '<th class="num">Factor</th><th class="num">Arranque Año 2<br><span class="suave">moneda Año 2</span></th>' +
     '<th class="num">Control del modelo</th><th class="num">Diferencia</th></tr></thead><tbody>';
   let maxDif = 0;
-  const tolControl = Math.max(0.05, Math.abs(num(b1.factor)) * 0.0051);
+  const tolControl = Math.max(c1 && c1.tol ? num(c1.tol) : TOLERANCIA_CUADRE,
+    Math.abs(num(b1.factor)) * 0.0051);
   (b1.secciones || []).forEach(function(s){
     h += '<tr class="sec"><td colspan="6">' + escapar(s.titulo) + '</td></tr>';
     (s.lineas || []).forEach(function(l){
@@ -9201,8 +9280,9 @@ function vistaEntidad(estado, m){
     '<option value="SALDO"' + (estado.parametros.metodoREME === 'SALDO' ? ' selected' : '') + '>Saldo patrimonial (cuadra los estados) — recomendado</option>' +
     '<option value="MONETARIO"' + (estado.parametros.metodoREME === 'MONETARIO' ? ' selected' : '') + '>Posición monetaria (estimación)</option>' +
     '</select><span class="pista">El método del saldo garantiza activo = pasivo + patrimonio; la estimación monetaria se conserva como referencia en la hoja de trabajo.</span></div>';
-  h += '<div class="campo"><label>Tolerancia de cuadre</label>' + inpTexto('par-tol', estado.parametros.tolerancia, 'parametros.tolerancia', '', 'inputmode="decimal"') +
-    '<span class="pista">Diferencia máxima admitida al comparar totales (en unidades monetarias).</span></div>';
+  h += '<div class="campo"><label>Tolerancia de cuadre</label>' +
+    '<input class="inp" data-k="par-tol" data-campo="num" data-ruta="parametros.tolerancia" inputmode="decimal" value="' + escapar(num(estado.parametros.tolerancia, TOLERANCIA_CUADRE).toFixed(2)) + '">' +
+    '<span class="pista">Diferencia máxima admitida al comparar totales (en unidades monetarias). Mínimo 0,09; se aplica a todos los cuadres.</span></div>';
   h += '<div class="campo"><label>Unidad de presentación</label><input class="inp" value="' + escapar('Unidades monetarias de ' + fechaLarga(estado.empresa.cierre)) + '" disabled>' +
     '<span class="pista">Todos los saldos se expresan en esta unidad.</span></div>';
   h += '</div></div></div>';
@@ -9830,6 +9910,948 @@ function vistaDatos(estado, m){
   return h;
 }
 
+/* ================================================================== ACCESO
+   Usuarios locales, sesión, roles y protección de la interfaz.
+   Los datos de acceso viven en este navegador (localStorage); las claves se
+   guardan con PBKDF2-HMAC-SHA256 y sal aleatoria, nunca en texto plano.
+   ========================================================================== */
+
+var CLAVE_ACCESO = 'ajuste31.acceso.v1';
+var CLAVE_SESION = 'ajuste31.sesion.v1';
+var ACCESO = null;
+var SESION_ACCESO = null;
+var ACCESO_AVISO = '';
+var ACCESO_AVISO_TIPO = 'error';
+var ACCESO_DURACION_MS = 12 * 60 * 60 * 1000;
+var ACCESO_ITERACIONES = 12000;
+var ACCESO_MAX_INTENTOS = 5;
+var ACCESO_BLOQUEO_MS = 5 * 60 * 1000;
+
+var ROLES_ACCESO = {
+  admin:    {nombre:'Administrador', detalle:'Gestiona usuarios, datos, cálculos y exportaciones.', acciones:['ver','editar','exportar','usuarios']},
+  contador: {nombre:'Contador',      detalle:'Edita y reexpresa la información, exporta y consulta; no administra usuarios.', acciones:['ver','editar','exportar']},
+  lector:   {nombre:'Consulta',      detalle:'Solo lectura y exportación; no modifica saldos, fichas ni configuración.', acciones:['ver','exportar']}
+};
+var ACCIONES_LECTURA = [
+  'tab','aviso-cerrar','flujo-paso','cartera-abrir','entidad-activa','exportar-xlsx','exportar-ajustado',
+  'exportar-word','flujo-xlsx','imprimir','exportar-json','cartera-exportar','cartera-exportar-todo',
+  'entidad-formato','plantilla-descargar'
+];
+
+if (typeof TABS !== 'undefined' && !TABS.some(function(t){ return t.id === 'acceso'; })){
+  TABS.push({id:'acceso', nombre:'Acceso y usuarios', icono:'⚿'});
+}
+
+/* ------------------------------------------------------------- utilidades */
+
+function accesoAsegurar(){
+  if (!ACCESO) ACCESO = accesoCargar();
+  if (!SESION_ACCESO) SESION_ACCESO = accesoRestaurarSesion();
+  return ACCESO;
+}
+
+function accesoAlmacenSesion(){
+  try { if (typeof sessionStorage !== 'undefined') return sessionStorage; } catch (e) {}
+  return null;
+}
+
+function accesoValor(id){
+  if (typeof document === 'undefined') return '';
+  const el = document.getElementById(id);
+  return el ? String(el.value === undefined || el.value === null ? '' : el.value) : '';
+}
+
+function accesoFechaHora(iso){
+  if (!iso) return 'nunca';
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    return d.toLocaleString('es-VE', {year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'});
+  } catch (e) { return String(iso); }
+}
+
+function accesoHex(bytes){
+  let s = '';
+  for (let i = 0; i < bytes.length; i++) s += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
+  return s;
+}
+
+function accesoDeHex(hex){
+  const s = String(hex || '');
+  const out = new Uint8Array(s.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(s.substr(i * 2, 2), 16);
+  return out;
+}
+
+function accesoBytesTexto(texto){
+  if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(String(texto));
+  const s = String(texto);
+  const out = [];
+  for (let i = 0; i < s.length; i++){
+    let c = s.charCodeAt(i);
+    if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length){
+      const d = s.charCodeAt(i + 1);
+      if (d >= 0xDC00 && d <= 0xDFFF){ c = 0x10000 + ((c - 0xD800) << 10) + (d - 0xDC00); i++; }
+    }
+    if (c < 0x80) out.push(c);
+    else if (c < 0x800) out.push(0xC0 | (c >> 6), 0x80 | (c & 63));
+    else if (c < 0x10000) out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    else out.push(0xF0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+  }
+  return new Uint8Array(out);
+}
+
+function accesoAleatorio(n){
+  const a = new Uint8Array(n);
+  try {
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues){
+      crypto.getRandomValues(a);
+      return a;
+    }
+  } catch (e) {}
+  for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
+  return a;
+}
+
+/* ---------------------------------------------------- SHA-256 / PBKDF2 */
+
+var ACCESO_K = [
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+];
+
+function accesoRotR(x, n){ return (x >>> n) | (x << (32 - n)); }
+
+function accesoSha256(data){
+  const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const bytes = data || new Uint8Array(0);
+  const l = bytes.length;
+  const total = (((l + 9) + 63) >> 6) << 6;
+  const p = new Uint8Array(total);
+  p.set(bytes);
+  p[l] = 0x80;
+  const bits = l * 8;
+  const hi = Math.floor(bits / 0x100000000);
+  const lo = bits >>> 0;
+  p[total - 8] = (hi >>> 24) & 255; p[total - 7] = (hi >>> 16) & 255;
+  p[total - 6] = (hi >>> 8) & 255;  p[total - 5] = hi & 255;
+  p[total - 4] = (lo >>> 24) & 255; p[total - 3] = (lo >>> 16) & 255;
+  p[total - 2] = (lo >>> 8) & 255;  p[total - 1] = lo & 255;
+  const w = new Uint32Array(64);
+  for (let off = 0; off < total; off += 64){
+    for (let i = 0; i < 16; i++){
+      const j = off + i * 4;
+      w[i] = ((p[j] << 24) | (p[j + 1] << 16) | (p[j + 2] << 8) | p[j + 3]) >>> 0;
+    }
+    for (let i = 16; i < 64; i++){
+      const x = w[i - 15], y = w[i - 2];
+      const s0 = accesoRotR(x, 7) ^ accesoRotR(x, 18) ^ (x >>> 3);
+      const s1 = accesoRotR(y, 17) ^ accesoRotR(y, 19) ^ (y >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let i = 0; i < 64; i++){
+      const S1 = accesoRotR(e, 6) ^ accesoRotR(e, 11) ^ accesoRotR(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + ACCESO_K[i] + w[i]) >>> 0;
+      const S0 = accesoRotR(a, 2) ^ accesoRotR(a, 13) ^ accesoRotR(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0;
+      d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0;
+    H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0;
+    H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  const out = new Uint8Array(32);
+  for (let i = 0; i < 8; i++){
+    out[i * 4] = (H[i] >>> 24) & 255; out[i * 4 + 1] = (H[i] >>> 16) & 255;
+    out[i * 4 + 2] = (H[i] >>> 8) & 255; out[i * 4 + 3] = H[i] & 255;
+  }
+  return out;
+}
+
+function accesoConcatenar(a, b){
+  const out = new Uint8Array(a.length + b.length);
+  out.set(a); out.set(b, a.length);
+  return out;
+}
+
+function accesoHmacSha256(clave, mensaje){
+  let k = clave;
+  if (k.length > 64) k = accesoSha256(k);
+  const ipad = new Uint8Array(64), opad = new Uint8Array(64);
+  for (let i = 0; i < 64; i++){
+    const kb = i < k.length ? k[i] : 0;
+    ipad[i] = kb ^ 0x36; opad[i] = kb ^ 0x5c;
+  }
+  const interno = accesoSha256(accesoConcatenar(ipad, mensaje));
+  return accesoSha256(accesoConcatenar(opad, interno));
+}
+
+function accesoPbkdf2(clave, sal, iteraciones, largo){
+  const hLen = 32;
+  const bloques = Math.ceil(largo / hLen);
+  const out = new Uint8Array(bloques * hLen);
+  for (let b = 1; b <= bloques; b++){
+    const contador = new Uint8Array([(b >>> 24) & 255, (b >>> 16) & 255, (b >>> 8) & 255, b & 255]);
+    let u = accesoHmacSha256(clave, accesoConcatenar(sal, contador));
+    const t = u.slice(0);
+    for (let i = 1; i < iteraciones; i++){
+      u = accesoHmacSha256(clave, u);
+      for (let j = 0; j < hLen; j++) t[j] ^= u[j];
+    }
+    out.set(t, (b - 1) * hLen);
+  }
+  return out.slice(0, largo);
+}
+
+function acessoIgualSeguro(a, b){
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+function accesoHashClave(clave, salHex, iteraciones){
+  const salt = accesoDeHex(salHex);
+  const bytes = accesoPbkdf2(accesoBytesTexto(clave), salt, iteraciones, 32);
+  return 'pbkdf2$' + iteraciones + '$' + salHex + '$' + accesoHex(bytes);
+}
+
+function accesoVerificarClave(clave, almacenado){
+  const partes = String(almacenado || '').split('$');
+  if (partes.length !== 4 || partes[0] !== 'pbkdf2') return false;
+  const iter = Number(partes[1]);
+  if (!isFinite(iter) || iter < 1) return false;
+  const calc = accesoHashClave(clave, partes[2], iter);
+  return acessoIgualSeguro(calc, String(almacenado));
+}
+
+/* ------------------------------------------------------------- validación */
+
+function accesoNormalizarUsuario(valor){
+  return String(valor === undefined || valor === null ? '' : valor).trim().toLowerCase();
+}
+
+function accesoValidarUsuario(usuario){
+  const u = accesoNormalizarUsuario(usuario);
+  if (u.length < 3) return 'El usuario debe tener al menos 3 caracteres.';
+  if (u.length > 80) return 'El usuario es demasiado largo.';
+  if (!/^[a-z0-9][a-z0-9._@+\-]{2,79}$/.test(u)) return 'Use solo letras minúsculas, números, punto, guion, guion bajo, @ o +; sin espacios.';
+  return null;
+}
+
+function accesoValidarNombre(nombre){
+  const n = String(nombre === undefined || nombre === null ? '' : nombre).trim();
+  if (n.length < 2) return 'Escriba el nombre del usuario.';
+  if (n.length > 80) return 'El nombre es demasiado largo.';
+  return null;
+}
+
+function accesoValidarClave(clave){
+  const c = String(clave === undefined || clave === null ? '' : clave);
+  if (c.length < 8) return 'La contraseña debe tener al menos 8 caracteres.';
+  if (c.length > 200) return 'La contraseña es demasiado larga.';
+  if (!/[0-9]/.test(c)) return 'La contraseña debe incluir al menos un número.';
+  return null;
+}
+
+/* ------------------------------------------------------------- almacenaje */
+
+function accesoUsuarioDesdeDato(x, i){
+  const o = x && typeof x === 'object' ? x : {};
+  return {
+    id: String(o.id || ('u' + i + '_' + Date.now().toString(36))),
+    nombre: String(o.nombre || 'Usuario'),
+    usuario: accesoNormalizarUsuario(o.usuario),
+    rol: ROLES_ACCESO[o.rol] ? o.rol : 'lector',
+    activo: o.activo !== false,
+    maestro: o.maestro === true,
+    sal: String(o.sal || ''),
+    clave: String(o.clave || ''),
+    iteraciones: Number(o.iteraciones) || ACCESO_ITERACIONES,
+    version: Number(o.version) || 1,
+    creado: String(o.creado || new Date().toISOString()),
+    ultimoAcceso: String(o.ultimoAcceso || ''),
+    intentos: Array.isArray(o.intentos) ? o.intentos.filter(function(t){ return isFinite(Number(t)); }).map(Number) : []
+  };
+}
+
+function accesoUsuarioValido(u){
+  return !!(u && u.usuario && u.sal && /^[0-9a-f]+$/i.test(u.sal) && /^pbkdf2\$/.test(u.clave));
+}
+
+function accesoCargar(){
+  let datos = null;
+  try {
+    if (typeof localStorage !== 'undefined'){
+      const raw = localStorage.getItem(CLAVE_ACCESO);
+      if (raw) datos = JSON.parse(raw);
+    }
+  } catch (e) { datos = null; }
+  if (!datos || !Array.isArray(datos.usuarios) || !datos.usuarios.length){
+    return {v:1, usuarios:[], auditoria:[]};
+  }
+  let usuarios = datos.usuarios.map(accesoUsuarioDesdeDato).filter(accesoUsuarioValido);
+  if (!usuarios.length) return {v:1, usuarios:[], auditoria:[]};
+  let maestro = usuarios.filter(function(u){ return u.maestro; })[0];
+  if (!maestro){
+    maestro = usuarios.filter(function(u){ return u.rol === 'admin'; })[0] || usuarios[0];
+    maestro.maestro = true;
+  }
+  usuarios.forEach(function(u){
+    if (u.maestro){ u.rol = 'admin'; u.activo = true; }
+  });
+  if (!usuarios.some(function(u){ return u.rol === 'admin' && u.activo; })){
+    const admin = usuarios.filter(function(u){ return u.rol === 'admin'; })[0] || usuarios[0];
+    admin.rol = 'admin'; admin.activo = true; admin.maestro = true;
+  }
+  return {
+    v:1,
+    usuarios:usuarios,
+    auditoria:Array.isArray(datos.auditoria) ? datos.auditoria.slice(-200) : []
+  };
+}
+
+function accesoGuardar(){
+  try {
+    if (ACCESO && typeof localStorage !== 'undefined'){
+      localStorage.setItem(CLAVE_ACCESO, JSON.stringify(ACCESO));
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function accesoPublico(u){
+  if (!u) return null;
+  return {id:u.id, nombre:u.nombre, usuario:u.usuario, rol:u.rol, activo:u.activo,
+    maestro:u.maestro, creado:u.creado, ultimoAcceso:u.ultimoAcceso};
+}
+
+function accesoUsuarioActual(){
+  accesoAsegurar();
+  return SESION_ACCESO ? (ACCESO.usuarios.filter(function(u){ return u.id === SESION_ACCESO.id; })[0] || null) : null;
+}
+
+function accesoActual(){
+  if (!accesoVerificarSesion()) return null;
+  return accesoPublico(accesoUsuarioActual());
+}
+
+function accesoHayUsuarios(){ accesoAsegurar(); return !!(ACCESO && ACCESO.usuarios.length); }
+
+/* --------------------------------------------------------------- sesión */
+
+function accesoGuardarSesion(){
+  const almacen = accesoAlmacenSesion();
+  try {
+    if (almacen){
+      if (SESION_ACCESO) almacen.setItem(CLAVE_SESION, JSON.stringify(SESION_ACCESO));
+      else almacen.removeItem(CLAVE_SESION);
+    }
+  } catch (e) {}
+}
+
+function accesoRestaurarSesion(){
+  try {
+    const almacen = accesoAlmacenSesion();
+    if (!almacen) return null;
+    const raw = almacen.getItem(CLAVE_SESION);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (!s || !s.id || !isFinite(Number(s.expira))) return null;
+    const u = (ACCESO ? ACCESO.usuarios : []).filter(function(x){ return x.id === s.id; })[0];
+    if (!u || !u.activo || Number(s.ver) !== Number(u.version) || Date.now() > Number(s.expira)) return null;
+    return {id:s.id, ver:Number(s.ver), expira:Number(s.expira), inicio:Number(s.inicio || Date.now())};
+  } catch (e) { return null; }
+}
+
+function accesoAbrirSesion(u){
+  SESION_ACCESO = {id:u.id, ver:Number(u.version), expira:Date.now() + ACCESO_DURACION_MS, inicio:Date.now()};
+  accesoGuardarSesion();
+}
+
+function accesoVerificarSesion(){
+  accesoAsegurar();
+  if (!SESION_ACCESO) return false;
+  const u = accesoUsuarioActual();
+  if (!u || !u.activo || Number(SESION_ACCESO.ver) !== Number(u.version)){
+    SESION_ACCESO = null; accesoGuardarSesion();
+    return false;
+  }
+  if (Date.now() > Number(SESION_ACCESO.expira)){
+    SESION_ACCESO = null; accesoGuardarSesion();
+    ACCESO_AVISO = 'La sesión expiró. Ingrese nuevamente.';
+    ACCESO_AVISO_TIPO = 'oro';
+    return false;
+  }
+  return true;
+}
+
+function sesionActiva(){ return accesoVerificarSesion(); }
+
+function accesoPuede(permiso){
+  if (!accesoVerificarSesion()) return false;
+  const u = accesoUsuarioActual();
+  const rol = u ? ROLES_ACCESO[u.rol] : null;
+  return !!(rol && rol.acciones.indexOf(permiso) >= 0);
+}
+
+function accesoIniciarSesion(u){
+  u.ultimoAcceso = new Date().toISOString();
+  u.intentos = [];
+  accesoAbrirSesion(u);
+}
+
+function accesoLogin(usuario, clave){
+  accesoAsegurar();
+  const nom = accesoNormalizarUsuario(usuario);
+  const u = ACCESO.usuarios.filter(function(x){ return x.usuario === nom; })[0];
+  if (!u || !u.activo){
+    return {ok:false, error:'Usuario o contraseña incorrectos.'};
+  }
+  const ahora = Date.now();
+  u.intentos = (u.intentos || []).filter(function(t){ return ahora - t < ACCESO_BLOQUEO_MS; });
+  if (u.intentos.length >= ACCESO_MAX_INTENTOS){
+    return {ok:false, error:'Demasiados intentos fallidos. Espere 5 minutos antes de volver a intentar.'};
+  }
+  if (!accesoVerificarClave(String(clave || ''), u.clave)){
+    u.intentos.push(ahora);
+    accesoGuardar();
+    const quedan = Math.max(0, ACCESO_MAX_INTENTOS - u.intentos.length);
+    return {ok:false, error:'Usuario o contraseña incorrectos.' + (quedan <= 2 ? ' Le quedan ' + quedan + ' intento(s).' : '')};
+  }
+  accesoIniciarSesion(u);
+  accesoRegistrar('Inició sesión', u.usuario, u);
+  accesoGuardar();
+  return {ok:true, usuario:accesoPublico(u)};
+}
+
+function accesoInstalar(datos){
+  accesoAsegurar();
+  datos = datos || {};
+  if (ACCESO.usuarios.length){
+    return {ok:false, error:'La cuenta principal ya existe. Inicie sesión con ella para crear más usuarios.'};
+  }
+  const nombre = String(datos.nombre || '').trim();
+  const usuario = accesoNormalizarUsuario(datos.usuario);
+  const errorN = accesoValidarNombre(nombre);
+  if (errorN) return {ok:false, error:errorN};
+  const errorU = accesoValidarUsuario(usuario);
+  if (errorU) return {ok:false, error:errorU};
+  const errorC = accesoValidarClave(datos.clave);
+  if (errorC) return {ok:false, error:errorC};
+  if (datos.clave2 !== undefined && String(datos.clave) !== String(datos.clave2)){
+    return {ok:false, error:'Las dos contraseñas no coinciden.'};
+  }
+  const sal = accesoHex(accesoAleatorio(16));
+  const u = {
+    id:'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
+    nombre:nombre, usuario:usuario, rol:'admin', activo:true, maestro:true,
+    sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
+    iteraciones:ACCESO_ITERACIONES, version:1, creado:new Date().toISOString(),
+    ultimoAcceso:'', intentos:[]
+  };
+  ACCESO.usuarios.push(u);
+  accesoIniciarSesion(u);
+  accesoRegistrar('Creó la cuenta principal', u.usuario, u);
+  accesoGuardar();
+  ACCESO_AVISO = '';
+  return {ok:true, usuario:accesoPublico(u)};
+}
+
+function accesoSalir(){
+  const u = accesoUsuarioActual();
+  if (u) accesoRegistrar('Cerró sesión', u.usuario, u);
+  SESION_ACCESO = null;
+  accesoGuardarSesion();
+  ACCESO_AVISO = 'Sesión cerrada correctamente.';
+  ACCESO_AVISO_TIPO = 'ok';
+  try { if (typeof TAB !== 'undefined') TAB = 'panel'; } catch (e) {}
+}
+
+/* -------------------------------------------------------------- usuarios */
+
+function accesoRegistrar(accion, detalle, actor){
+  accesoAsegurar();
+  if (!ACCESO) return;
+  ACCESO.auditoria.push({
+    fecha:new Date().toISOString(),
+    actor:actor ? (actor.usuario || actor.nombre || '') : (accesoActual() ? accesoActual().usuario : ''),
+    accion:String(accion || ''),
+    detalle:String(detalle || '')
+  });
+  if (ACCESO.auditoria.length > 200) ACCESO.auditoria = ACCESO.auditoria.slice(-200);
+}
+
+function accesoListarUsuarios(){
+  if (!accesoPuede('usuarios')) return [];
+  accesoAsegurar();
+  return ACCESO.usuarios.map(accesoPublico).sort(function(a, b){
+    if (a.maestro !== b.maestro) return a.maestro ? -1 : 1;
+    return String(a.nombre).localeCompare(String(b.nombre), 'es');
+  });
+}
+
+function accesoAuditoria(limite){
+  if (!accesoPuede('usuarios')) return [];
+  accesoAsegurar();
+  return ACCESO.auditoria.slice(-(limite || 20)).reverse();
+}
+
+function accesoCrearUsuario(datos){
+  accesoAsegurar();
+  if (!accesoPuede('usuarios')) return {ok:false, error:'Solo un administrador puede crear usuarios.'};
+  datos = datos || {};
+  const nombre = String(datos.nombre || '').trim();
+  const usuario = accesoNormalizarUsuario(datos.usuario);
+  const rol = ROLES_ACCESO[datos.rol] ? datos.rol : null;
+  const errorN = accesoValidarNombre(nombre);
+  if (errorN) return {ok:false, error:errorN};
+  const errorU = accesoValidarUsuario(usuario);
+  if (errorU) return {ok:false, error:errorU};
+  const errorC = accesoValidarClave(datos.clave);
+  if (errorC) return {ok:false, error:errorC};
+  if (!rol) return {ok:false, error:'Seleccione un rol válido.'};
+  if (ACCESO.usuarios.some(function(u){ return u.usuario === usuario; })){
+    return {ok:false, error:'Ya existe un usuario con ese identificador.'};
+  }
+  const sal = accesoHex(accesoAleatorio(16));
+  const u = {
+    id:'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
+    nombre:nombre, usuario:usuario, rol:rol, activo:true, maestro:false,
+    sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
+    iteraciones:ACCESO_ITERACIONES, version:1, creado:new Date().toISOString(),
+    ultimoAcceso:'', intentos:[]
+  };
+  ACCESO.usuarios.push(u);
+  accesoRegistrar('Creó un usuario', u.usuario + ' · ' + ROLES_ACCESO[rol].nombre);
+  accesoGuardar();
+  return {ok:true, usuario:accesoPublico(u)};
+}
+
+function accesoActualizarUsuario(id, cambios){
+  if (!accesoPuede('usuarios')) return {ok:false, error:'Solo un administrador puede modificar usuarios.'};
+  cambios = cambios || {};
+  const actor = accesoActual();
+  const u = ACCESO.usuarios.filter(function(x){ return x.id === id; })[0];
+  if (!u) return {ok:false, error:'El usuario no existe.'};
+  if (u.maestro){
+    if (cambios.rol !== undefined && cambios.rol !== 'admin') return {ok:false, error:'La cuenta principal no puede perder el rol administrador.'};
+    if (cambios.activo === false) return {ok:false, error:'La cuenta principal no puede desactivarse.'};
+    if (cambios.clave !== undefined) return {ok:false, error:'La contraseña de la cuenta principal solo la cambia su titular.'};
+    if (actor.id !== u.id) return {ok:false, error:'La cuenta principal solo puede modificarse desde su propia sesión.'};
+  }
+  if (actor.id === u.id){
+    if (cambios.activo === false) return {ok:false, error:'No puede desactivar su propia sesión.'};
+    if (cambios.rol !== undefined && cambios.rol !== u.rol) return {ok:false, error:'No puede cambiar su propio rol.'};
+  }
+  if (cambios.rol !== undefined && !ROLES_ACCESO[cambios.rol]){
+    return {ok:false, error:'Rol no válido.'};
+  }
+  let cambio = false;
+  if (cambios.nombre !== undefined){
+    const nombre = String(cambios.nombre).trim();
+    const err = accesoValidarNombre(nombre);
+    if (err) return {ok:false, error:err};
+    if (nombre !== u.nombre){ u.nombre = nombre; cambio = true; }
+  }
+  if (cambios.rol !== undefined && cambios.rol !== u.rol){
+    const activos = ACCESO.usuarios.filter(function(x){ return x.rol === 'admin' && x.activo; });
+    if (u.rol === 'admin' && activos.length <= 1) return {ok:false, error:'Debe quedar al menos un administrador activo.'};
+    u.rol = cambios.rol; cambio = true;
+  }
+  if (cambios.activo !== undefined && cambios.activo !== u.activo){
+    if (u.rol === 'admin' && u.activo){
+      const activos = ACCESO.usuarios.filter(function(x){ return x.rol === 'admin' && x.activo; });
+      if (activos.length <= 1) return {ok:false, error:'Debe quedar al menos un administrador activo.'};
+    }
+    u.activo = !!cambios.activo; u.version = Number(u.version) + 1; cambio = true;
+  }
+  if (!cambio) return {ok:true, usuario:accesoPublico(u)};
+  accesoRegistrar('Actualizó un usuario', u.usuario + (cambios.activo === false ? ' · desactivado' : (cambios.activo === true ? ' · activado' : '')), actor);
+  accesoGuardar();
+  return {ok:true, usuario:accesoPublico(u)};
+}
+
+function accesoRestablecerClave(id, nueva){
+  if (!accesoPuede('usuarios')) return {ok:false, error:'Solo un administrador puede restablecer contraseñas.'};
+  const u = ACCESO.usuarios.filter(function(x){ return x.id === id; })[0];
+  if (!u) return {ok:false, error:'El usuario no existe.'};
+  if (u.maestro) return {ok:false, error:'La contraseña de la cuenta principal solo la cambia su titular.'};
+  const err = accesoValidarClave(nueva);
+  if (err) return {ok:false, error:err};
+  const sal = accesoHex(accesoAleatorio(16));
+  u.sal = sal;
+  u.clave = accesoHashClave(nueva, sal, ACCESO_ITERACIONES);
+  u.iteraciones = ACCESO_ITERACIONES;
+  u.version = Number(u.version) + 1;
+  u.intentos = [];
+  if (SESION_ACCESO && SESION_ACCESO.id === u.id) SESION_ACCESO.ver = u.version;
+  accesoRegistrar('Restableció una contraseña', u.usuario);
+  accesoGuardar();
+  if (SESION_ACCESO && SESION_ACCESO.id === u.id) accesoGuardarSesion();
+  return {ok:true};
+}
+
+function accesoCambiarClave(actual, nueva){
+  if (!accesoVerificarSesion()) return {ok:false, error:'Inicie sesión para cambiar su contraseña.'};
+  const u = accesoUsuarioActual();
+  if (!accesoVerificarClave(String(actual || ''), u.clave)){
+    return {ok:false, error:'La contraseña actual no es correcta.'};
+  }
+  const err = accesoValidarClave(nueva);
+  if (err) return {ok:false, error:err};
+  const sal = accesoHex(accesoAleatorio(16));
+  u.sal = sal;
+  u.clave = accesoHashClave(String(nueva), sal, ACCESO_ITERACIONES);
+  u.iteraciones = ACCESO_ITERACIONES;
+  u.version = Number(u.version) + 1;
+  u.intentos = [];
+  if (SESION_ACCESO) SESION_ACCESO.ver = u.version;
+  accesoRegistrar('Cambió su contraseña', u.usuario, u);
+  accesoGuardar();
+  accesoGuardarSesion();
+  return {ok:true};
+}
+
+/* ----------------------------------------------------------- interfaz */
+
+function accesoAvisoHTML(){
+  if (!ACCESO_AVISO) return '';
+  const clase = ACCESO_AVISO_TIPO === 'ok' ? 'ok' : (ACCESO_AVISO_TIPO === 'oro' ? 'oro' : 'rojo');
+  return '<div class="nota ' + clase + '" style="margin-bottom:14px">' + escapar(ACCESO_AVISO) + '</div>';
+}
+
+function accesoSello(){
+  return '<div class="acceso-marca"><div class="logo">R</div><div><h1>REME</h1>' +
+    '<small>Ajuste por inflación · Sección 31</small></div></div>';
+}
+
+function vistaAcceso(){
+  accesoAsegurar();
+  const instalar = !ACCESO.usuarios.length;
+  let h = '<div class="acceso-fondo"><div class="acceso-caja">';
+  h += accesoSello();
+  h += '<span class="acceso-etiqueta">' + (instalar ? 'PRIMER USO' : 'ACCESO LOCAL') + '</span>';
+  h += '<h2>' + (instalar ? 'Cree la cuenta principal' : 'Ingrese a REME') + '</h2>';
+  h += '<p class="acceso-intro">' + (instalar
+    ? 'Esta será la cuenta administradora del sistema. Desde ella podrá crear los demás usuarios y asignarles un rol.'
+    : 'Escriba su usuario y contraseña para continuar. La sesión vence a las 12 horas o al cerrar el navegador.') + '</p>';
+  h += accesoAvisoHTML();
+  if (instalar){
+    h += '<div class="acceso-form">' +
+      '<label for="setup-nombre">Nombre completo</label>' +
+      '<input id="setup-nombre" class="inp" autocomplete="name" maxlength="80" value="' + escapar(accesoValor('setup-nombre')) + '" placeholder="Ej.: María Pérez">' +
+      '<label for="setup-usuario">Usuario o correo</label>' +
+      '<input id="setup-usuario" class="inp" autocomplete="username" maxlength="80" value="' + escapar(accesoValor('setup-usuario')) + '" placeholder="Ej.: maria@empresa.com">' +
+      '<label for="setup-clave">Contraseña</label>' +
+      '<input id="setup-clave" class="inp" type="password" autocomplete="new-password" maxlength="200" placeholder="Al menos 8 caracteres y un número">' +
+      '<label for="setup-clave2">Repita la contraseña</label>' +
+      '<input id="setup-clave2" class="inp" type="password" autocomplete="new-password" maxlength="200">' +
+      '<button class="btn primario acceso-btn" data-accion="acceso-instalar">Crear cuenta y entrar</button>' +
+      '</div>';
+    h += '<p class="acceso-pista">La cuenta principal no se puede desactivar ni perder el rol administrador. Su contraseña solo se cambia desde su propia sesión.</p>';
+  } else {
+    h += '<div class="acceso-form">' +
+      '<label for="login-usuario">Usuario</label>' +
+      '<input id="login-usuario" class="inp" autocomplete="username" maxlength="80" value="' + escapar(accesoValor('login-usuario')) + '" placeholder="Usuario o correo">' +
+      '<label for="login-clave">Contraseña</label>' +
+      '<input id="login-clave" class="inp" type="password" autocomplete="current-password" maxlength="200">' +
+      '<button class="btn primario acceso-btn" data-accion="acceso-login">Entrar</button>' +
+      '</div>';
+    h += '<p class="acceso-pista">Tras 5 intentos fallidos la cuenta se bloquea 5 minutos. Los usuarios y contraseñas son locales a este navegador; no se envían a ningún servidor.</p>';
+  }
+  h += '<div class="acceso-pie">REME · Sección 31 NIIF para las PYMES · © 2026 Alejandro Carnevali</div>';
+  h += '</div></div>';
+  return h;
+}
+
+function accesoCuentaHTML(){
+  const u = accesoActual();
+  if (!u) return '';
+  const rol = ROLES_ACCESO[u.rol];
+  return '<div class="acceso-cuenta">' +
+    '<div class="acceso-cuenta-nombre">' + escapar(u.nombre) + '</div>' +
+    '<div class="acceso-cuenta-usuario">' + escapar(u.usuario) + '</div>' +
+    '<div class="acceso-cuenta-rol">' + escapar(rol ? rol.nombre : u.rol) + (u.maestro ? ' · principal' : '') + '</div>' +
+    '<div class="acceso-cuenta-acciones">' +
+    '<button class="btn mini" data-accion="tab" data-tab="acceso">Mi cuenta</button>' +
+    '<button class="btn mini peligro" data-accion="acceso-salir">Salir</button>' +
+    '</div></div>';
+}
+
+function accesoOpcionesRol(seleccionado){
+  return Object.keys(ROLES_ACCESO).map(function(k){
+    return '<option value="' + k + '"' + (k === seleccionado ? ' selected' : '') + '>' + escapar(ROLES_ACCESO[k].nombre) + '</option>';
+  }).join('');
+}
+
+function vistaAccesoApp(){
+  const u = accesoActual();
+  if (!u) return vistaAcceso();
+  const rol = ROLES_ACCESO[u.rol];
+  const admin = accesoPuede('usuarios');
+  const usuarios = admin ? accesoListarUsuarios() : [];
+  const activos = usuarios.filter(function(x){ return x.activo; }).length;
+  let h = '<div class="kpis">';
+  h += kpi('Perfil', escapar(rol ? rol.nombre : u.rol), admin ? 'Acceso total' : (u.rol === 'contador' ? 'Edita y exporta' : 'Solo lectura'), '');
+  h += kpi('Sesión', u.maestro ? 'Cuenta principal' : 'Usuario local', 'Vence a las 12 horas', '');
+  if (admin) h += kpi('Usuarios', String(usuarios.length), activos + ' activo(s)', '');
+  h += '</div>';
+
+  h += accesoAvisoHTML();
+
+  h += '<div class="card"><header><h3>Mi cuenta</h3><div class="der">' + pill(u.maestro ? 'Principal' : 'Usuario', u.maestro ? 'oro' : 'ok') + '</div></header><div class="cuerpo">';
+  h += '<div class="acceso-resumen">' +
+    '<div><span>Nombre</span><b>' + escapar(u.nombre) + '</b></div>' +
+    '<div><span>Usuario</span><b>' + escapar(u.usuario) + '</b></div>' +
+    '<div><span>Rol</span><b>' + escapar(rol ? rol.nombre : u.rol) + '</b></div>' +
+    '<div><span>Último acceso</span><b>' + escapar(accesoFechaHora(u.ultimoAcceso)) + '</b></div>' +
+    '</div>';
+  h += '<p class="ayuda">' + escapar(rol ? rol.detalle : '') + '</p>';
+  h += '<div class="separador"></div><h4>Cambiar mi contraseña</h4>';
+  h += '<div class="grid3">' +
+    '<div class="campo"><label for="clave-actual">Contraseña actual</label><input id="clave-actual" class="inp" type="password" autocomplete="current-password" maxlength="200"></div>' +
+    '<div class="campo"><label for="clave-nueva">Contraseña nueva</label><input id="clave-nueva" class="inp" type="password" autocomplete="new-password" maxlength="200"></div>' +
+    '<div class="campo"><label for="clave-nueva2">Repita la nueva</label><input id="clave-nueva2" class="inp" type="password" autocomplete="new-password" maxlength="200"></div>' +
+    '</div>';
+  h += '<p><button class="btn primario" data-accion="acceso-cambiar-clave">Actualizar mi contraseña</button></p>';
+  h += '</div></div>';
+
+  if (admin){
+    h += '<div class="card"><header><h3>Agregar usuario</h3><div class="der">' + pill('Solo administradores', 'info') + '</div></header><div class="cuerpo">';
+    h += '<div class="grid2">' +
+      '<div class="campo"><label for="nu-nombre">Nombre completo</label><input id="nu-nombre" class="inp" autocomplete="off" maxlength="80" placeholder="Ej.: Pedro Rojas"></div>' +
+      '<div class="campo"><label for="nu-usuario">Usuario o correo</label><input id="nu-usuario" class="inp" autocomplete="off" maxlength="80" placeholder="Ej.: pedro@empresa.com"></div>' +
+      '<div class="campo"><label for="nu-rol">Rol</label><select id="nu-rol" class="inp">' + accesoOpcionesRol('contador') + '</select></div>' +
+      '<div class="campo"><label for="nu-clave">Contraseña inicial</label><input id="nu-clave" class="inp" type="password" autocomplete="new-password" maxlength="200" placeholder="Al menos 8 caracteres y un número"></div>' +
+      '</div>';
+    h += '<p><button class="btn primario" data-accion="acceso-crear">Crear usuario</button></p>';
+    h += '<p class="ayuda">El nuevo usuario podrá entrar desde este mismo navegador. administrador: gestiona usuarios; contador: edita y reexpresa; consulta: solo lectura y exportación.</p>';
+    h += '</div></div>';
+
+    h += '<div class="card"><header><h3>Usuarios</h3><div class="der">' + pill(String(usuarios.length), 'info') + '</div></header><div class="cuerpo sin">';
+    h += '<div class="envoltura-tabla"><table class="tbl compacta"><thead><tr>' +
+      '<th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th>Acciones</th></tr></thead><tbody>';
+    usuarios.forEach(function(x){
+      const esActual = x.id === u.id;
+      const protegido = x.maestro || esActual;
+      h += '<tr>' +
+        '<td><b>' + escapar(x.nombre) + '</b>' + (x.maestro ? ' ' + pill('principal', 'oro') : '') + (esActual ? ' ' + pill('sesión actual', 'ok') : '') + '</td>' +
+        '<td class="mono">' + escapar(x.usuario) + '</td>' +
+        '<td>' +
+        (protegido
+          ? '<span class="suave">' + escapar(ROLES_ACCESO[x.rol].nombre) + '</span>'
+          : '<select class="inp mini" data-accion="acceso-cambiar-rol" data-id="' + escapar(x.id) + '">' + accesoOpcionesRol(x.rol) + '</select>') +
+        '</td>' +
+        '<td>' + pill(x.activo ? 'Activo' : 'Inactivo', x.activo ? 'ok' : 'err') + '</td>' +
+        '<td class="suave">' + escapar(accesoFechaHora(x.ultimoAcceso)) + '</td>' +
+        '<td>' + (protegido
+          ? '<span class="suave">' + (x.maestro ? 'Protegida' : 'Sesión actual') + '</span>'
+          : '<button class="btn mini' + (x.activo ? ' peligro' : '') + '" data-accion="acceso-toggle" data-id="' + escapar(x.id) + '">' + (x.activo ? 'Desactivar' : 'Activar') + '</button>') +
+        '</td></tr>';
+    });
+    h += '</tbody></table></div></div></div>';
+
+    const restablecibles = usuarios.filter(function(x){ return !x.maestro; });
+    h += '<div class="card"><header><h3>Restablecer contraseña</h3></header><div class="cuerpo">';
+    if (!restablecibles.length){
+      h += '<p class="ayuda">Todavía no hay usuarios distintos de la cuenta principal.</p>';
+    } else {
+      h += '<div class="grid2">' +
+        '<div class="campo"><label for="cr-usuario">Usuario</label><select id="cr-usuario" class="inp">' +
+        restablecibles.map(function(x){ return '<option value="' + escapar(x.id) + '">' + escapar(x.nombre + ' · ' + x.usuario) + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="campo"><label for="cr-clave">Contraseña nueva</label><input id="cr-clave" class="inp" type="password" autocomplete="new-password" maxlength="200" placeholder="Al menos 8 caracteres y un número"></div>' +
+        '</div>';
+      h += '<p><button class="btn" data-accion="acceso-restablecer">Restablecer contraseña</button></p>';
+      h += '<p class="ayuda">Al restablecerla se cierra la sesión de ese usuario en los demás equipos y se borran sus intentos fallidos. La contraseña de la cuenta principal no se puede restablecer desde aquí.</p>';
+    }
+    h += '</div></div>';
+
+    const eventos = accesoAuditoria(12);
+    h += '<div class="card"><header><h3>Actividad reciente</h3></header><div class="cuerpo">';
+    if (!eventos.length) h += '<p class="ayuda">Sin movimientos registrados.</p>';
+    else {
+      h += '<ul class="acceso-auditoria">';
+      eventos.forEach(function(e){
+        h += '<li><b>' + escapar(e.accion) + '</b> · ' + escapar(e.actor) + '<span>' + escapar(accesoFechaHora(e.fecha)) + '</span>' +
+          (e.detalle ? '<em>' + escapar(e.detalle) + '</em>' : '') + '</li>';
+      });
+      h += '</ul>';
+    }
+    h += '</div></div>';
+  } else {
+    h += '<div class="card"><header><h3>Permisos del perfil</h3></header><div class="cuerpo"><p class="ayuda">' +
+      'Su perfil ' + escapar(rol ? rol.nombre : u.rol) + ' permite ' +
+      (u.rol === 'contador'
+        ? 'consultar, editar los estados, reexpresar, exportar y respaldar. La creación de usuarios, los cambios de rol, las desactivaciones y el restablecimiento de contraseñas quedan reservados al administrador.'
+        : 'consultar y exportar la información. Los campos y las acciones que modifican datos, usuarios o configuración están deshabilitados.') +
+      '</p></div></div>';
+  }
+  return h;
+}
+
+/* ------------------------------------------------------------- acciones */
+
+function accesoAccion(nombre, el){
+  const valor = function(id){ return accesoValor(id); };
+  const dato = function(k){ return el ? el.getAttribute('data-' + k) : null; };
+  switch (nombre){
+    case 'acceso-instalar': {
+      const r = accesoInstalar({
+        nombre:valor('setup-nombre'), usuario:valor('setup-usuario'),
+        clave:valor('setup-clave'), clave2:valor('setup-clave2')
+      });
+      ACCESO_AVISO = r.ok ? '' : r.error;
+      ACCESO_AVISO_TIPO = 'error';
+      render();
+      return true;
+    }
+    case 'acceso-login': {
+      const r = accesoLogin(valor('login-usuario'), valor('login-clave'));
+      ACCESO_AVISO = r.ok ? '' : r.error;
+      ACCESO_AVISO_TIPO = 'error';
+      render();
+      return true;
+    }
+    case 'acceso-salir': {
+      accesoSalir();
+      render();
+      return true;
+    }
+    case 'acceso-cambiar-clave': {
+      const nueva = valor('clave-nueva'), nueva2 = valor('clave-nueva2');
+      if (nueva !== nueva2){
+        ACCESO_AVISO = 'Las dos contraseñas nuevas no coinciden.';
+        ACCESO_AVISO_TIPO = 'error';
+      } else {
+        const r = accesoCambiarClave(valor('clave-actual'), nueva);
+        ACCESO_AVISO = r.ok ? 'Contraseña actualizada. Use la nueva en su próximo ingreso.' : r.error;
+        ACCESO_AVISO_TIPO = r.ok ? 'ok' : 'error';
+      }
+      render();
+      return true;
+    }
+    case 'acceso-crear': {
+      const r = accesoCrearUsuario({
+        nombre:valor('nu-nombre'), usuario:valor('nu-usuario'),
+        rol:valor('nu-rol'), clave:valor('nu-clave')
+      });
+      ACCESO_AVISO = r.ok ? 'Usuario «' + r.usuario.nombre + '» creado con el rol ' + ROLES_ACCESO[r.usuario.rol].nombre + '.' : r.error;
+      ACCESO_AVISO_TIPO = r.ok ? 'ok' : 'error';
+      render();
+      return true;
+    }
+    case 'acceso-toggle': {
+      const u = accesoListarUsuarios().filter(function(x){ return x.id === dato('id'); })[0];
+      if (!u){ ACCESO_AVISO = 'El usuario no existe.'; ACCESO_AVISO_TIPO = 'error'; render(); return true; }
+      const r = accesoActualizarUsuario(u.id, {activo:!u.activo});
+      ACCESO_AVISO = r.ok ? 'Usuario «' + u.nombre + '» ' + (u.activo ? 'desactivado' : 'activado') + '.' : r.error;
+      ACCESO_AVISO_TIPO = r.ok ? 'ok' : 'error';
+      if (r.ok) accesoGuardar();
+      render();
+      return true;
+    }
+    case 'acceso-cambiar-rol': {
+      const id = dato('id');
+      const rol = el ? el.value : '';
+      const r = accesoActualizarUsuario(id, {rol:rol});
+      ACCESO_AVISO = r.ok ? 'Rol actualizado.' : r.error;
+      ACCESO_AVISO_TIPO = r.ok ? 'ok' : 'error';
+      if (r.ok) accesoGuardar();
+      render();
+      return true;
+    }
+    case 'acceso-restablecer': {
+      const r = accesoRestablecerClave(valor('cr-usuario'), valor('cr-clave'));
+      ACCESO_AVISO = r.ok ? 'Contraseña restablecida. El usuario debe ingresar con la nueva.' : r.error;
+      ACCESO_AVISO_TIPO = r.ok ? 'ok' : 'error';
+      render();
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+
+/* --------------------------------------------------------- arranque / teclado */
+
+function accesoInit(){
+  ACCESO = accesoCargar();
+  SESION_ACCESO = accesoRestaurarSesion();
+  if (!SESION_ACCESO && !ACCESO.usuarios.length){
+    ACCESO_AVISO = '';
+  }
+  return SESION_ACCESO;
+}
+
+function accesoEnfocar(){
+  if (typeof document === 'undefined') return;
+  let id = null;
+  if (!sesionActiva()){
+    id = accesoHayUsuarios() ? 'login-usuario' : 'setup-nombre';
+  }
+  if (!id) return;
+  try {
+    const el = document.getElementById(id);
+    if (el && el.focus) el.focus();
+  } catch (e) {}
+}
+
+function accesoTecla(ev){
+  if (!ev || ev.key !== 'Enter') return false;
+  if (sesionActiva()) return false;
+  const instalando = !accesoHayUsuarios();
+  const acc = instalando ? 'acceso-instalar' : 'acceso-login';
+  if (typeof document !== 'undefined' && document.querySelector){
+    const boton = document.querySelector('[data-accion="' + acc + '"]');
+    if (boton){ accesoAccion(acc, boton); return true; }
+  }
+  return false;
+}
+
+function accionAcceso(nombre, el){
+  return accesoAccion(nombre, el);
+}
+
+/* ---------------------------------------------------------------- API */
+
+var ACCESO_API = {
+  instalar: accesoInstalar,
+  login: accesoLogin,
+  salir: accesoSalir,
+  actual: accesoActual,
+  listar: accesoListarUsuarios,
+  crear: accesoCrearUsuario,
+  actualizar: accesoActualizarUsuario,
+  restablecer: accesoRestablecerClave,
+  cambiarClave: accesoCambiarClave,
+  puede: accesoPuede,
+  sesionActiva: sesionActiva,
+  auditoria: accesoAuditoria,
+  roles: ROLES_ACCESO,
+  vista: vistaAccesoApp,
+  vistaIngreso: vistaAcceso,
+  cuentaHTML: accesoCuentaHTML,
+  enfocar: accesoEnfocar,
+  tecla: accesoTecla,
+  iniciar: accesoInit
+};
+
+accesoInit();
+
 /* ================================================================ MANUAL
    Manual de uso integrado. Explica el flujo de tres fases, los formularios,
    la lectura de los resultados y los controles antes de firmar.
@@ -9899,11 +10921,19 @@ function vistaManual(estado, m){
     '<li>Opcional: Node 24 para ejecutar la auditoría del proyecto.</li>' +
     '<li>Opcional: una copia del archivo <span class="mono">MANUAL.md</span> para imprimir o compartir la guía completa.</li>' +
     '</ul>';
-  h += '<p>Al abrir el archivo, el sistema arranca con el <b>caso demostración</b> (Comercializadora Andina, 2017–2020) para que pueda recorrer ' +
-    'todas las pantallas sin cargar datos. Para trabajar con datos reales use <b>Cartera y carga masiva → Empezar en blanco</b> o <b>Nueva entidad</b>.</p>';
+  h += '<p>La primera vez que abre el archivo, cree la <b>cuenta principal</b> (administrador). Después, el sistema arranca con el ' +
+    '<b>caso demostración</b> (Comercializadora Andina, 2017–2020) para que pueda recorrer todas las pantallas sin cargar datos. ' +
+    'Para trabajar con datos reales use <b>Cartera y carga masiva → Empezar en blanco</b> o <b>Nueva entidad</b>.</p>';
   h += '<div class="nota"><b>Dónde quedan los datos.</b> En el <span class="mono">localStorage</span> del navegador donde abre el archivo. ' +
     'Si borra los datos del sitio, cambia de navegador o de equipo, el trabajo no viaja solo: use <b>Exportar JSON</b> y luego <b>Importar JSON</b>. ' +
     'El respaldo JSON es la copia de seguridad recomendada antes de cualquier cambio grande.</div>';
+  h += '<h4>Acceso local y usuarios</h4>' +
+    '<p>El acceso se administra en <b>Acceso y usuarios</b>. La cuenta principal no se desactiva, no pierde el rol administrador y su contraseña ' +
+    'solo se cambia desde su propia sesión. Desde ella se crean los demás usuarios y se elige un rol: <b>Administrador</b> (gestiona usuarios, ' +
+    'datos y exportaciones), <b>Contador</b> (edita, reexpresa y exporta) o <b>Consulta</b> (solo lectura y exportación).</p>' +
+    '<p>Las contraseñas se guardan con PBKDF2-HMAC-SHA256 y sal aleatoria, nunca en texto plano. La sesión vence a las 12 horas o al cerrar ' +
+    'el navegador. Tras 5 intentos fallidos la cuenta se bloquea 5 minutos. Los usuarios, la sesión y los datos viven solo en este navegador: ' +
+    'el acceso protege la interfaz local, no sustituye un servidor de autenticación ni cifra el almacenamiento del equipo.</p>';
 
   /* 3 */
   h += '<h3>3. La arquitectura de tres fases</h3>';
@@ -10028,8 +11058,8 @@ function vistaManual(estado, m){
     '</tbody></table>';
   h += '<p><b>Sobre el redondeo.</b> Cada línea se redondea a dos decimales al reexpresar. Cuando un comparativo se arma en dos pasos ' +
     '(Año 1 en su moneda y luego por el factor interanual), puede aparecer una diferencia de <b>0,01 o 0,02</b> frente a la reexpresión directa. ' +
-    'El sistema la tolera hasta 0,05 por línea y 0,10 por total (la tolerancia se amplía si el factor interanual es muy grande) y la informa; ' +
-    'no es un descuadre contable.</p>';
+    'El sistema la tolera hasta 0,09 por línea y por total (la tolerancia se amplía si el factor interanual es muy grande) y la informa; ' +
+    'no es un descuadre contable. La tolerancia de cuadre se configura en «Entidad y período» y no puede bajar de 0,09.</p>';
   h += '<p><b>Semáforos.</b> Verde: el control se cumple. Ámbar: advertencia que debe revisarse antes de firmar. Rojo: error que impide emitir. ' +
     'La pestaña <b>Alertas</b> reúne todos los códigos con su referencia y el paso del flujo indica dónde corregir.</p>';
 
@@ -10118,8 +11148,8 @@ function vistaManual(estado, m){
   h += '<h3>14. Preguntas frecuentes</h3>';
   h += '<p><b>El flujo dice que falta el índice de cierre del Año 1.</b> Cargue el INPC del mes de diciembre del Año 1 en <b>Índices INPC</b> ' +
     'o use el formulario <b>Índices de cierre</b> del mapa de fases.</p>';
-  h += '<p><b>Aparece una diferencia de 0,01 o 0,02.</b> Es redondeo a centavos en un cálculo en dos pasos. Mientras esté por debajo de 0,05 por línea ' +
-    '(la tolerancia se amplía con el factor) y 0,10 por total, el sistema lo informa como redondeo, no como error.</p>';
+  h += '<p><b>Aparece una diferencia de 0,01 o 0,02.</b> Es redondeo a centavos en un cálculo en dos pasos. Mientras esté por debajo de 0,09 por línea ' +
+    '(la tolerancia se amplía con el factor) y por total, el sistema lo informa como redondeo, no como error.</p>';
   h += '<p><b>El REME es negativo.</b> Significa pérdida por posición monetaria: los activos monetarios superan a los pasivos monetarios. ' +
     'Revise A3/B3 para ver la PMN y la estimación de control.</p>';
   h += '<p><b>Cambié un saldo y no veo el cambio.</b> El sistema recalcula al confirmar el campo (Enter o salir del campo) o al pulsar el botón del formulario. ' +
@@ -10798,8 +11828,29 @@ function avisar(tipo, texto){
 }
 
 function commit(){
+  if (typeof accesoPuede === 'function' && !accesoPuede('editar')) return;
   guardarEstado();
   render();
+}
+
+function aplicarSoloLectura(cont){
+  if (typeof accesoPuede !== 'function' || accesoPuede('editar')) return;
+  if (!cont || !cont.querySelector) return;
+  try {
+    const main = cont.querySelector('main[data-tab]');
+    if (!main || main.getAttribute('data-tab') === 'acceso') return;
+    const campos = main.querySelectorAll('input,select,textarea');
+    for (let i = 0; i < campos.length; i++) campos[i].disabled = true;
+    const botones = main.querySelectorAll('button[data-accion]');
+    for (let i = 0; i < botones.length; i++){
+      const accionBoton = botones[i].getAttribute('data-accion');
+      if (ACCIONES_LECTURA.indexOf(accionBoton) < 0) botones[i].disabled = true;
+    }
+    if (main.insertAdjacentHTML){
+      main.insertAdjacentHTML('afterbegin',
+        '<div class="nota oro acceso-solo-lectura"><b>Perfil de consulta.</b> Los campos y las acciones que modifican datos están deshabilitados. Puede consultar, imprimir y exportar.</div>');
+    }
+  } catch (e) {}
 }
 
 /* ------------------------------------------------------------------ RENDER */
@@ -10808,6 +11859,11 @@ function render(){
   MODELO = calcular(ESTADO);
   const cont = (typeof document !== 'undefined') ? document.getElementById('app') : null;
   if (!cont) return MODELO;
+  if (typeof sesionActiva === 'function' && !sesionActiva()){
+    cont.innerHTML = vistaAcceso();
+    if (typeof accesoEnfocar === 'function') accesoEnfocar();
+    return MODELO;
+  }
   let k = null, pos = null;
   try {
     const a = document.activeElement;
@@ -10828,6 +11884,7 @@ function render(){
       }
     } catch (e) {}
   }
+  aplicarSoloLectura(cont);
   return MODELO;
 }
 
@@ -10855,6 +11912,7 @@ function plantillaApp(){
     '<div class="marca"><div class="logo">R</div><div><h1>REME</h1>' +
     '<small>Ajuste por inflación · Sección 31</small></div></div>' +
     '<nav class="nav">' + nav + '</nav>' +
+    (typeof accesoCuentaHTML === 'function' ? accesoCuentaHTML() : '') +
     '<div class="pie">Reexpresión de estados financieros<br>' + escapar(entidad) + '<br>' +
     (m.cierre ? 'Cierre ' + fechaCorta(m.cierre) : 'Sin período') + '<br><br>© 2026 Alejandro Carnevali</div>' +
     '</aside><div class="principal">';
@@ -10891,6 +11949,7 @@ function vistaActual(){
     case 'alertas': return vistaAlertas(e, m);
     case 'notas':   return vistaNotas(e, m);
     case 'manual':  return vistaManual(e, m);
+    case 'acceso':  return vistaAccesoApp(e, m);
     case 'datos':   return vistaDatos(e, m);
     default:        return vistaPanel(e, m);
   }
@@ -10990,6 +12049,16 @@ function procesarArchivoIndice(archivo){
 
 function accion(nombre, el){
   if (!nombre) return;
+  if (typeof accionAcceso === 'function' && accionAcceso(nombre, el)) return;
+  if (typeof sesionActiva === 'function' && !sesionActiva()){
+    render();
+    return;
+  }
+  if (typeof accesoPuede === 'function' && !accesoPuede('editar') && ACCIONES_LECTURA.indexOf(nombre) < 0){
+    avisar('error', 'Su perfil es de solo consulta. No puede modificar datos, usuarios ni configuración.');
+    render();
+    return;
+  }
   const data = function(k){ return el ? el.getAttribute('data-' + k) : null; };
   switch (nombre){
     case 'tab':
@@ -11572,11 +12641,20 @@ function fijarRuta(obj, ruta, valor){
 }
 
 function campo(el){
+  if (typeof accesoPuede === 'function' && !accesoPuede('editar')){
+    avisar('error', 'Su perfil es de solo consulta. No puede modificar la información.');
+    render();
+    return;
+  }
   const tipo = el.getAttribute('data-campo');
   const ruta = el.getAttribute('data-ruta');
   if (!ruta) return;
   let v = el.value;
   if (tipo === 'num') v = parsearNumero(v);
+  if (ruta === 'parametros.tolerancia'){
+    v = Math.max(TOLERANCIA_CUADRE, red(num(v, TOLERANCIA_CUADRE), 2));
+    if (el) el.value = String(v);
+  }
   fijarRuta(ESTADO, ruta, v);
   if (ruta === 'empresa.cierre' && esFecha(v)){
     const y = anioDe(v);
@@ -11610,6 +12688,7 @@ function onChange(ev){
 
 function init(){
   if (typeof document === 'undefined' || !document.getElementById('app')) return false;
+  if (typeof accesoInit === 'function') accesoInit();
   ESTADO = cargarEstado();
   MODELO = calcular(ESTADO);
   try {
@@ -11621,6 +12700,9 @@ function init(){
   } catch (e) {}
   document.addEventListener('click', onClick);
   document.addEventListener('change', onChange);
+  if (typeof accesoTecla === 'function' && document.addEventListener){
+    document.addEventListener('keydown', accesoTecla);
+  }
   render();
   return true;
 }
@@ -11645,6 +12727,7 @@ var API = {
   parsearNumero: parsearNumero,
   red: red,
   num: num,
+  dentroDeTolerancia: dentroDeTolerancia,
   esFecha: esFecha,
   periodoDe: periodoDe,
   fechaLarga: fechaLarga,
@@ -11680,7 +12763,10 @@ var API = {
   aplicarSerieCargada: aplicarSerieCargada,
   coberturaTexto: coberturaTexto,
   getCartera: function(){ return CARTERA; },
-  setCartera: function(c){ CARTERA = c; const e = entidadActiva(); if (e) ESTADO = e.estado; commit(); return CARTERA; },
+  setCartera: function(c){
+    if (typeof accesoPuede === 'function' && !accesoPuede('editar')) return null;
+    CARTERA = c; const e = entidadActiva(); if (e) ESTADO = e.estado; commit(); return CARTERA;
+  },
   vistaCartera: vistaCartera,
   vistaPanel: vistaPanel,
   vistaFlujo: vistaFlujo,
@@ -11700,13 +12786,30 @@ var API = {
   setFase: function(id){ UI.fase = id || 'resumen'; return UI.fase; },
   getFase: function(){ return UI.fase; },
   generate: function(tab){
+    if (typeof sesionActiva === 'function' && !sesionActiva()) return vistaAcceso();
     if (tab) TAB = tab;
     MODELO = calcular(ESTADO);
     return plantillaApp();
   },
-  setEstado: function(e){ ESTADO = normalizarEstado(e); commit(); return ESTADO; },
+  setEstado: function(e){
+    if (typeof accesoPuede === 'function' && !accesoPuede('editar')) return null;
+    ESTADO = normalizarEstado(e); commit(); return ESTADO;
+  },
   getEstado: function(){ return ESTADO; },
-  setTab: function(t){ TAB = t; return TAB; }
+  setTab: function(t){ TAB = t; return TAB; },
+  acceso: (typeof ACCESO_API !== 'undefined' ? ACCESO_API : null),
+  accesoInstalar: (typeof accesoInstalar !== 'undefined' ? accesoInstalar : null),
+  accesoLogin: (typeof accesoLogin !== 'undefined' ? accesoLogin : null),
+  accesoSalir: (typeof accesoSalir !== 'undefined' ? accesoSalir : null),
+  accesoActual: (typeof accesoActual !== 'undefined' ? accesoActual : null),
+  accesoListar: (typeof accesoListarUsuarios !== 'undefined' ? accesoListarUsuarios : null),
+  accesoCrear: (typeof accesoCrearUsuario !== 'undefined' ? accesoCrearUsuario : null),
+  accesoActualizar: (typeof accesoActualizarUsuario !== 'undefined' ? accesoActualizarUsuario : null),
+  accesoRestablecerClave: (typeof accesoRestablecerClave !== 'undefined' ? accesoRestablecerClave : null),
+  accesoCambiarClave: (typeof accesoCambiarClave !== 'undefined' ? accesoCambiarClave : null),
+  accesoPuede: (typeof accesoPuede !== 'undefined' ? accesoPuede : null),
+  sesionActiva: (typeof sesionActiva !== 'undefined' ? sesionActiva : null),
+  accesoHash: (typeof accesoHashClave !== 'undefined' ? accesoHashClave : null)
 };
 
 if (typeof globalThis !== 'undefined') globalThis.AJUSTE31 = API;

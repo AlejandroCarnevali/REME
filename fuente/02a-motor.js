@@ -3,7 +3,8 @@
    Motor de cálculo — independiente de la interfaz (probado con Node y en vm)
    ========================================================================== */
 
-const VERSION = '1.8.3';
+const VERSION = '1.9.0';
+const TOLERANCIA_CUADRE = 0.09;
 let _precisionRedondeo = 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const MESES_CORTOS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -46,6 +47,11 @@ function num(v, def){
   if (typeof v === 'number') return finito(v) ? v : def;
   const n = parsearNumero(v);
   return finito(n) ? n : def;
+}
+
+function dentroDeTolerancia(diferencia, tol){
+  const t = Math.max(TOLERANCIA_CUADRE, num(tol, TOLERANCIA_CUADRE));
+  return Math.abs(num(diferencia, 0)) <= t;
 }
 
 function parsearNumero(txt){
@@ -299,7 +305,10 @@ function normalizarEstado(estado){
   e.empresa = Object.assign({nombre:'', rif:'', objeto:'', domicilio:'', cierre:'', moneda:'Bs.', pais:'',
     registro:'', duracion:'', indiceNombre:'', marco:'', finalidad:'', ciudad:''}, e.empresa || {});
   e.contador = Object.assign({apellidos:'', nombres:'', cedula:'', cpc:'', fechaInforme:''}, e.contador || {});
-  e.parametros = Object.assign({tolerancia:0.01, metodoREME:'SALDO', redondeo:2}, e.parametros || {});
+  e.parametros = Object.assign({tolerancia:TOLERANCIA_CUADRE, metodoREME:'SALDO', redondeo:2}, e.parametros || {});
+  // La tolerancia de cuadre no puede bajar de 0,09: los datos de versiones
+  // anteriores (0,01) se migran al abrirse y el parámetro queda como piso.
+  e.parametros.tolerancia = Math.max(TOLERANCIA_CUADRE, red(num(e.parametros.tolerancia, TOLERANCIA_CUADRE), 2));
   if (e.parametros.metodoREME !== 'MONETARIO') e.parametros.metodoREME = 'SALDO';
   e.indices = ordenarIndices(e.indices);
   e.anios = (Array.isArray(e.anios) ? e.anios : []).map(Number)

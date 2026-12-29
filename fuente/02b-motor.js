@@ -3,7 +3,7 @@
 function calcular(estadoOriginal, opciones){
   const estado = normalizarEstado(estadoOriginal);
   const alertas = [];
-  const tol = Math.max(0.005, num(estado.parametros.tolerancia, 0.01));
+  const tol = Math.max(TOLERANCIA_CUADRE, num(estado.parametros.tolerancia, TOLERANCIA_CUADRE));
   const cierre = estado.empresa.cierre;
   const anios = estado.anios.slice();
   const modelo = {
@@ -440,11 +440,11 @@ function calcular(estadoOriginal, opciones){
   anios.forEach(function(y){
     const e = modelo.efe.porAnio[y];
     const sinApertura = (y === anios[0] && primeraConApertura);
-    if (!sinApertura && Math.abs(e.ajust.diferencia) > tol){      alertas.push({codigo:'EFE_DESCUADRE', nivel:'err', titulo:'El flujo de efectivo reexpresado no cuadra (' + y + ')',
+    if (!sinApertura && !dentroDeTolerancia(e.ajust.diferencia, tol)){      alertas.push({codigo:'EFE_DESCUADRE', nivel:'err', titulo:'El flujo de efectivo reexpresado no cuadra (' + y + ')',
         detalle:'La variación calculada no coincide con la variación del efectivo en ' + fmt(e.ajust.diferencia) + '. Revise la clasificación de las cuentas en el flujo (efectivo, operación, inversión o financiación) y las fichas de PPE.',
         ref:'Ajuste › Flujo de efectivo ' + y});
     }
-    if (!sinApertura && Math.abs(e.hist.diferencia) > tol){
+    if (!sinApertura && !dentroDeTolerancia(e.hist.diferencia, tol)){
       alertas.push({codigo:'EFE_DESCUADRE_HIST', nivel:'warn', titulo:'El flujo de efectivo histórico no cuadra (' + y + ')',
         detalle:'Diferencia de ' + fmt(e.hist.diferencia) + ' entre la variación calculada y el efectivo histórico. Puede faltar una cuenta por clasificar o una ficha de PPE.',
         ref:'Ajuste › Flujo de efectivo ' + y});

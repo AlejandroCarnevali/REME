@@ -34,8 +34,29 @@ function avisar(tipo, texto){
 }
 
 function commit(){
+  if (typeof accesoPuede === 'function' && !accesoPuede('editar')) return;
   guardarEstado();
   render();
+}
+
+function aplicarSoloLectura(cont){
+  if (typeof accesoPuede !== 'function' || accesoPuede('editar')) return;
+  if (!cont || !cont.querySelector) return;
+  try {
+    const main = cont.querySelector('main[data-tab]');
+    if (!main || main.getAttribute('data-tab') === 'acceso') return;
+    const campos = main.querySelectorAll('input,select,textarea');
+    for (let i = 0; i < campos.length; i++) campos[i].disabled = true;
+    const botones = main.querySelectorAll('button[data-accion]');
+    for (let i = 0; i < botones.length; i++){
+      const accionBoton = botones[i].getAttribute('data-accion');
+      if (ACCIONES_LECTURA.indexOf(accionBoton) < 0) botones[i].disabled = true;
+    }
+    if (main.insertAdjacentHTML){
+      main.insertAdjacentHTML('afterbegin',
+        '<div class="nota oro acceso-solo-lectura"><b>Perfil de consulta.</b> Los campos y las acciones que modifican datos están deshabilitados. Puede consultar, imprimir y exportar.</div>');
+    }
+  } catch (e) {}
 }
 
 /* ------------------------------------------------------------------ RENDER */
@@ -44,6 +65,11 @@ function render(){
   MODELO = calcular(ESTADO);
   const cont = (typeof document !== 'undefined') ? document.getElementById('app') : null;
   if (!cont) return MODELO;
+  if (typeof sesionActiva === 'function' && !sesionActiva()){
+    cont.innerHTML = vistaAcceso();
+    if (typeof accesoEnfocar === 'function') accesoEnfocar();
+    return MODELO;
+  }
   let k = null, pos = null;
   try {
     const a = document.activeElement;
@@ -64,6 +90,7 @@ function render(){
       }
     } catch (e) {}
   }
+  aplicarSoloLectura(cont);
   return MODELO;
 }
 
@@ -91,6 +118,7 @@ function plantillaApp(){
     '<div class="marca"><div class="logo">R</div><div><h1>REME</h1>' +
     '<small>Ajuste por inflación · Sección 31</small></div></div>' +
     '<nav class="nav">' + nav + '</nav>' +
+    (typeof accesoCuentaHTML === 'function' ? accesoCuentaHTML() : '') +
     '<div class="pie">Reexpresión de estados financieros<br>' + escapar(entidad) + '<br>' +
     (m.cierre ? 'Cierre ' + fechaCorta(m.cierre) : 'Sin período') + '<br><br>© 2026 Alejandro Carnevali</div>' +
     '</aside><div class="principal">';
@@ -127,6 +155,7 @@ function vistaActual(){
     case 'alertas': return vistaAlertas(e, m);
     case 'notas':   return vistaNotas(e, m);
     case 'manual':  return vistaManual(e, m);
+    case 'acceso':  return vistaAccesoApp(e, m);
     case 'datos':   return vistaDatos(e, m);
     default:        return vistaPanel(e, m);
   }
@@ -226,6 +255,16 @@ function procesarArchivoIndice(archivo){
 
 function accion(nombre, el){
   if (!nombre) return;
+  if (typeof accionAcceso === 'function' && accionAcceso(nombre, el)) return;
+  if (typeof sesionActiva === 'function' && !sesionActiva()){
+    render();
+    return;
+  }
+  if (typeof accesoPuede === 'function' && !accesoPuede('editar') && ACCIONES_LECTURA.indexOf(nombre) < 0){
+    avisar('error', 'Su perfil es de solo consulta. No puede modificar datos, usuarios ni configuración.');
+    render();
+    return;
+  }
   const data = function(k){ return el ? el.getAttribute('data-' + k) : null; };
   switch (nombre){
     case 'tab':
@@ -808,11 +847,20 @@ function fijarRuta(obj, ruta, valor){
 }
 
 function campo(el){
+  if (typeof accesoPuede === 'function' && !accesoPuede('editar')){
+    avisar('error', 'Su perfil es de solo consulta. No puede modificar la información.');
+    render();
+    return;
+  }
   const tipo = el.getAttribute('data-campo');
   const ruta = el.getAttribute('data-ruta');
   if (!ruta) return;
   let v = el.value;
   if (tipo === 'num') v = parsearNumero(v);
+  if (ruta === 'parametros.tolerancia'){
+    v = Math.max(TOLERANCIA_CUADRE, red(num(v, TOLERANCIA_CUADRE), 2));
+    if (el) el.value = String(v);
+  }
   fijarRuta(ESTADO, ruta, v);
   if (ruta === 'empresa.cierre' && esFecha(v)){
     const y = anioDe(v);
@@ -846,6 +894,7 @@ function onChange(ev){
 
 function init(){
   if (typeof document === 'undefined' || !document.getElementById('app')) return false;
+  if (typeof accesoInit === 'function') accesoInit();
   ESTADO = cargarEstado();
   MODELO = calcular(ESTADO);
   try {
@@ -857,6 +906,9 @@ function init(){
   } catch (e) {}
   document.addEventListener('click', onClick);
   document.addEventListener('change', onChange);
+  if (typeof accesoTecla === 'function' && document.addEventListener){
+    document.addEventListener('keydown', accesoTecla);
+  }
   render();
   return true;
 }
@@ -881,6 +933,7 @@ var API = {
   parsearNumero: parsearNumero,
   red: red,
   num: num,
+  dentroDeTolerancia: dentroDeTolerancia,
   esFecha: esFecha,
   periodoDe: periodoDe,
   fechaLarga: fechaLarga,
@@ -916,7 +969,10 @@ var API = {
   aplicarSerieCargada: aplicarSerieCargada,
   coberturaTexto: coberturaTexto,
   getCartera: function(){ return CARTERA; },
-  setCartera: function(c){ CARTERA = c; const e = entidadActiva(); if (e) ESTADO = e.estado; commit(); return CARTERA; },
+  setCartera: function(c){
+    if (typeof accesoPuede === 'function' && !accesoPuede('editar')) return null;
+    CARTERA = c; const e = entidadActiva(); if (e) ESTADO = e.estado; commit(); return CARTERA;
+  },
   vistaCartera: vistaCartera,
   vistaPanel: vistaPanel,
   vistaFlujo: vistaFlujo,
@@ -936,13 +992,30 @@ var API = {
   setFase: function(id){ UI.fase = id || 'resumen'; return UI.fase; },
   getFase: function(){ return UI.fase; },
   generate: function(tab){
+    if (typeof sesionActiva === 'function' && !sesionActiva()) return vistaAcceso();
     if (tab) TAB = tab;
     MODELO = calcular(ESTADO);
     return plantillaApp();
   },
-  setEstado: function(e){ ESTADO = normalizarEstado(e); commit(); return ESTADO; },
+  setEstado: function(e){
+    if (typeof accesoPuede === 'function' && !accesoPuede('editar')) return null;
+    ESTADO = normalizarEstado(e); commit(); return ESTADO;
+  },
   getEstado: function(){ return ESTADO; },
-  setTab: function(t){ TAB = t; return TAB; }
+  setTab: function(t){ TAB = t; return TAB; },
+  acceso: (typeof ACCESO_API !== 'undefined' ? ACCESO_API : null),
+  accesoInstalar: (typeof accesoInstalar !== 'undefined' ? accesoInstalar : null),
+  accesoLogin: (typeof accesoLogin !== 'undefined' ? accesoLogin : null),
+  accesoSalir: (typeof accesoSalir !== 'undefined' ? accesoSalir : null),
+  accesoActual: (typeof accesoActual !== 'undefined' ? accesoActual : null),
+  accesoListar: (typeof accesoListarUsuarios !== 'undefined' ? accesoListarUsuarios : null),
+  accesoCrear: (typeof accesoCrearUsuario !== 'undefined' ? accesoCrearUsuario : null),
+  accesoActualizar: (typeof accesoActualizarUsuario !== 'undefined' ? accesoActualizarUsuario : null),
+  accesoRestablecerClave: (typeof accesoRestablecerClave !== 'undefined' ? accesoRestablecerClave : null),
+  accesoCambiarClave: (typeof accesoCambiarClave !== 'undefined' ? accesoCambiarClave : null),
+  accesoPuede: (typeof accesoPuede !== 'undefined' ? accesoPuede : null),
+  sesionActiva: (typeof sesionActiva !== 'undefined' ? sesionActiva : null),
+  accesoHash: (typeof accesoHashClave !== 'undefined' ? accesoHashClave : null)
 };
 
 if (typeof globalThis !== 'undefined') globalThis.AJUSTE31 = API;

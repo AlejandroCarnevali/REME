@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
+import { pbkdf2Sync } from 'node:crypto';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const RUTA = join(aqui, '..', 'reme.html');
@@ -150,13 +151,125 @@ prueba('El script arranca en un contexto aislado sin lanzar errores', () => {
 
 const A = sandbox.AJUSTE31;
 const E = A.estadoDemo();
-const VISTAS = ['panel', 'flujo', 'entidad', 'indices', 'plan', 'fichas', 'ajuste', 'alertas', 'notas', 'manual', 'datos'];
+const VISTAS = ['panel', 'flujo', 'cartera', 'entidad', 'indices', 'plan', 'fichas', 'ajuste', 'alertas', 'notas', 'manual', 'datos', 'acceso'];
+const ADMIN_USUARIO = 'admin@auditoria.local';
+const ADMIN_CLAVE = 'Auditoria123';
 
 prueba('El arranque pinta la interfaz', () => {
-  afirmar(app.innerHTML.length > 3000, 'La interfaz quedó vacía');
+  afirmar(app.innerHTML.length > 800, 'La interfaz quedó vacía');
   contiene(app.innerHTML, 'REME', 'Cabecera');
   contiene(app.innerHTML, 'Ajuste por inflación', 'Subtítulo');
   contiene(app.innerHTML, 'Sección 31', 'Norma');
+});
+
+prueba('Sin sesión se muestra el ingreso y no los datos del sistema', () => {
+  contiene(app.innerHTML, 'Cree la cuenta principal', 'Pantalla de primer uso');
+  noContiene(app.innerHTML, 'Cartera de entidades', 'No debe exponer la aplicación');
+  igual(A.sesionActiva(), false, 'No debe haber sesión');
+});
+
+prueba('El primer acceso crea la cuenta principal', () => {
+  const r = A.accesoInstalar({ nombre: 'Administrador de Auditoría', usuario: ADMIN_USUARIO, clave: ADMIN_CLAVE });
+  afirmar(r.ok, 'No se pudo crear la cuenta principal: ' + r.error);
+  igual(A.sesionActiva(), true, 'La sesión debe quedar abierta');
+  igual(A.accesoActual().maestro, true, 'Debe ser la cuenta principal');
+  igual(A.accesoPuede('usuarios'), true, 'Debe poder administrar usuarios');
+  A.render();
+  contiene(app.innerHTML, 'Acceso y usuarios', 'Debe mostrar el menú de acceso');
+});
+
+prueba('Las contraseñas se guardan con PBKDF2-HMAC-SHA256 y no en texto plano', () => {
+  const raw = almacen.get('ajuste31.acceso.v1');
+  afirmar(raw, 'No se guardó el registro de acceso');
+  noContiene(raw, ADMIN_CLAVE, 'La contraseña no debe quedar en texto plano');
+  const datos = JSON.parse(raw);
+  const u = datos.usuarios.filter(x => x.usuario === ADMIN_USUARIO)[0];
+  afirmar(u, 'No se encontró la cuenta principal guardada');
+  const partes = u.clave.split('$');
+  igual(partes[0], 'pbkdf2', 'Algoritmo');
+  igual(Number(partes[1]), 12000, 'Iteraciones');
+  const esperado = pbkdf2Sync(ADMIN_CLAVE, Buffer.from(partes[2], 'hex'), Number(partes[1]), 32, 'sha256').toString('hex');
+  igual(partes[3], esperado, 'Hash PBKDF2 verificable con Node');
+});
+
+prueba('PBKDF2 coincide con el vector estándar de PBKDF2-HMAC-SHA256', () => {
+  igual(A.accesoHash('password', '73616c74', 1), 'pbkdf2$1$73616c74$120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b', 'Vector PBKDF2');
+  igual(A.accesoHash('password', '73616c74', 2), 'pbkdf2$2$73616c74$ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43', 'Vector PBKDF2 con 2 iteraciones');
+});
+
+prueba('El acceso rechaza la clave incorrecta y acepta la correcta', () => {
+  A.accesoSalir();
+  afirmar(!A.sesionActiva(), 'No debe quedar sesión');
+  contiene(A.generate('panel'), 'Ingrese a REME', 'Debe pedir ingreso');
+  const malo = A.accesoLogin(ADMIN_USUARIO, 'ClaveEquivocada9');
+  afirmar(!malo.ok, 'Debe rechazar la clave incorrecta');
+  afirmar(!A.sesionActiva(), 'No debe abrir sesión');
+  const bueno = A.accesoLogin(ADMIN_USUARIO, ADMIN_CLAVE);
+  afirmar(bueno.ok, 'Debe aceptar la clave correcta: ' + bueno.error);
+  igual(A.sesionActiva(), true, 'Debe abrir sesión');
+});
+
+prueba('Se crean usuarios con roles distintos y sin duplicados', () => {
+  const contador = A.accesoCrear({ nombre: 'Contador de Auditoría', usuario: 'contador@auditoria.local', rol: 'contador', clave: 'Contador123' });
+  const lector = A.accesoCrear({ nombre: 'Consulta de Auditoría', usuario: 'lector@auditoria.local', rol: 'lector', clave: 'Lector1234' });
+  afirmar(contador.ok, 'Contador: ' + contador.error);
+  afirmar(lector.ok, 'Lector: ' + lector.error);
+  const repetido = A.accesoCrear({ nombre: 'Otro', usuario: 'CONTADOR@auditoria.local', rol: 'lector', clave: 'Otra12345' });
+  afirmar(!repetido.ok, 'Debe rechazar el usuario duplicado');
+  const debil = A.accesoCrear({ nombre: 'Débil', usuario: 'debil@auditoria.local', rol: 'lector', clave: 'corta' });
+  afirmar(!debil.ok, 'Debe rechazar una contraseña débil');
+  igual(A.accesoListar().length, 3, 'Tres usuarios registrados');
+  afirmar(A.accesoListar().every(u => !('clave' in u) && !('sal' in u)), 'No debe exponer hashes ni sales');
+});
+
+prueba('El perfil de consulta no puede editar ni administrar usuarios', () => {
+  A.accesoSalir();
+  const ingreso = A.accesoLogin('lector@auditoria.local', 'Lector1234');
+  afirmar(ingreso.ok, 'Ingreso de consulta: ' + ingreso.error);
+  igual(A.accesoPuede('editar'), false, 'Consulta no edita');
+  igual(A.accesoPuede('usuarios'), false, 'Consulta no administra usuarios');
+  const antes = JSON.stringify(A.getEstado());
+  A.campo(fakeEl({ 'data-campo': 'texto', 'data-ruta': 'empresa.nombre' }, 'Cambio no permitido'));
+  igual(JSON.stringify(A.getEstado()), antes, 'Un cambio de campo debe quedar bloqueado');
+  A.accion('reset-demo', fakeEl({}));
+  igual(JSON.stringify(A.getEstado()), antes, 'Una acción de edición debe quedar bloqueada');
+  A.accesoSalir();
+  const admin = A.accesoLogin(ADMIN_USUARIO, ADMIN_CLAVE);
+  afirmar(admin.ok, 'Debe volver a entrar el administrador: ' + admin.error);
+});
+
+prueba('La cuenta principal no se desactiva, no cambia de rol y no pierde su clave', () => {
+  const yo = A.accesoActual();
+  afirmar(yo.maestro, 'La sesión debe ser la cuenta principal');
+  afirmar(!A.accesoActualizar(yo.id, { activo: false }).ok, 'No debe desactivarse la cuenta principal');
+  afirmar(!A.accesoActualizar(yo.id, { rol: 'lector' }).ok, 'No debe cambiar el rol de la cuenta principal');
+  afirmar(!A.accesoRestablecerClave(yo.id, 'OtraClave123').ok, 'No debe restablecerse la clave de la cuenta principal');
+  igual(A.accesoActual().rol, 'admin', 'Debe seguir administrador');
+});
+
+prueba('La tolerancia de cuadre tiene piso 0,09', () => {
+  const e2 = A.normalizarEstado({ parametros: { tolerancia: 0.01 } });
+  igualNum(e2.parametros.tolerancia, 0.09, 'Tolerancia mínima');
+  igualNum(A.calcular(e2).tol, 0.09, 'Tolerancia aplicada al cálculo');
+  contiene(A.generate('entidad'), 'Mínimo 0,09', 'La interfaz debe explicar el mínimo');
+});
+
+prueba('Un descuadre de 0,08 se tolera y uno de 0,10 alerta', () => {
+  let e2 = A.estadoDemo();
+  const caja = e2.cuentas.filter(c => c.codigo === '1101')[0];
+  caja.saldos[2020] = caja.saldos[2020] + 0.08;
+  let r = A.calcular(e2);
+  afirmar(!r.alertas.some(a => a.codigo === 'ESF_DESCUADRE'), '0,08 debe quedar dentro de la tolerancia');
+  caja.saldos[2020] = caja.saldos[2020] + 0.02;
+  r = A.calcular(e2);
+  afirmar(r.alertas.some(a => a.codigo === 'ESF_DESCUADRE'), '0,10 debe emitir ESF_DESCUADRE');
+});
+
+prueba('La tolerancia de 0,09 acepta una diferencia de 0,02 en el EFE y rechaza 0,10', () => {
+  igual(A.dentroDeTolerancia(0.02, 0.09), true, '0,02 debe quedar dentro de la tolerancia');
+  igual(A.dentroDeTolerancia(-0.02, 0.09), true, 'El signo no altera la tolerancia');
+  igual(A.dentroDeTolerancia(0.09, 0.09), true, 'El límite exacto de 0,09 se acepta');
+  igual(A.dentroDeTolerancia(0.10, 0.09), false, '0,10 debe quedar fuera de la tolerancia');
 });
 
 prueba('El lateral del menú tiene relieve 4D', () => {

@@ -276,7 +276,7 @@ function calcularFases(m){
     r.pasos = pasosVacios();
     return r;
   }
-  const tol = num(m.tol, 0.01);
+  const tol = Math.max(TOLERANCIA_CUADRE, num(m.tol, TOLERANCIA_CUADRE));
   const anios = m.anios.slice();
   const a2 = anios[anios.length - 1];
   const a1 = anios.length > 1 ? anios[anios.length - 2] : null;
@@ -371,9 +371,9 @@ function calcularFases(m){
   let b1 = null, b2 = null;
   if (r.fase1 && r.factorInteranual !== null){
     b1 = arranqueESF(r.fase1.esf, r.factorInteranual);
-    b2 = procesarAnio2(m, a1, a2, r.factorInteranual, b1, esf2, er2, emp2);
+    b2 = procesarAnio2(m, a1, a2, r.factorInteranual, b1, esf2, er2, emp2, tol);
 
-    if (Math.abs(num(b1.ecuacion2)) > Math.max(tol, 0.05)){
+    if (Math.abs(num(b1.ecuacion2)) > tol){
       alerta('FASE_B1_DESCUADRE', 'err', 'El arranque del Año 2 no cuadra',
         'Al multiplicar el ESF del Año 1 por el factor interanual la ecuación deja ' + fmt(b1.ecuacion2) +
         '. Revise los índices de cierre y las partidas del Año 1.', 'Flujo › B1');
@@ -396,7 +396,7 @@ function calcularFases(m){
     chequeos:[
       {nombre:'ESF del Año 2 reexpresado', ok:Math.abs(num(esf2.ecuacionAjust)) <= tol,
         detalle:'Ecuación = ' + fmt(esf2.ecuacionAjust)},
-      {nombre:'Arranque de saldos del Año 2', ok:b1 ? Math.abs(num(b1.ecuacion2)) <= Math.max(tol, 0.05) : false,
+      {nombre:'Arranque de saldos del Año 2', ok:b1 ? Math.abs(num(b1.ecuacion2)) <= tol : false,
         detalle:b1 ? 'Ecuación del arranque = ' + fmt(b1.ecuacion2) : 'Sin factor interanual'},
       {nombre:'Cierre de la PPE del Año 2', ok:b2 ? b2.ppe.ok : false,
         detalle:b2 ? 'Diferencia = ' + fmt(b2.ppe.diferencia) : 'Sin procesamiento'},
@@ -414,14 +414,14 @@ function calcularFases(m){
     const cEr = comparativoER(r.fase1.er, erA1, r.factorInteranual);
     // La tolerancia crece con el factor: al multiplicar una cifra redondeada a
     // centavos por un factor grande, el error de redondeo también se amplifica.
-    const tolC1 = Math.max(0.05, Math.abs(num(r.factorInteranual)) * 0.0051);
+    const tolC1 = Math.max(tol, Math.abs(num(r.factorInteranual)) * 0.0051);
     c1 = {esf:cEsf, er:cEr, factor:r.factorInteranual, tol:tolC1,
-      ok:(cEsf.maxDif <= tolC1 && Math.abs(num(cEsf.difActivo)) <= tolC1 * 2 && cEr.maxDif <= tolC1),
+      ok:(cEsf.maxDif <= tolC1 && Math.abs(num(cEsf.difActivo)) <= tolC1 && cEr.maxDif <= tolC1),
       chequeos:[
         {nombre:'Comparativos del ESF línea por línea', ok:cEsf.maxDif <= tolC1,
           detalle:'Diferencia máxima ' + fmt(cEsf.maxDif) + (cEsf.donde ? ' en ' + cEsf.donde : '') + ' · tolerancia ' + fmt(tolC1)},
-        {nombre:'Total del activo comparativo', ok:Math.abs(num(cEsf.difActivo)) <= tolC1 * 2,
-          detalle:'Diferencia ' + fmt(cEsf.difActivo) + ' · tolerancia ' + fmt(tolC1 * 2)},
+        {nombre:'Total del activo comparativo', ok:Math.abs(num(cEsf.difActivo)) <= tolC1,
+          detalle:'Diferencia ' + fmt(cEsf.difActivo) + ' · tolerancia ' + fmt(tolC1)},
         {nombre:'Comparativos del ERI línea por línea', ok:cEr.maxDif <= tolC1,
           detalle:'Diferencia máxima ' + fmt(cEr.maxDif) + (cEr.donde ? ' en ' + cEr.donde : '') + ' · tolerancia ' + fmt(tolC1)},
         {nombre:'Resultado comparativo del Año 1', ok:Math.abs(num(cEr.difResultado)) <= tolC1,
@@ -458,7 +458,7 @@ function calcularFases(m){
       r.fase1 && r.fase1.er ? 'Resultado ' + fmt(r.fase1.er.ajust.ejercicio) : 'Pendiente'),
     a3: pasoEstado(r.fase1 && finito(r.fase1.reme.aplicado) ? 'ok' : 'pendiente',
       r.fase1 ? 'REME ' + fmt(r.fase1.reme.aplicado) : 'Pendiente'),
-    b1: pasoEstado(b1 && Math.abs(num(b1.ecuacion2)) <= Math.max(tol, 0.05) ? 'ok' : (b1 ? 'err' : 'pendiente'),
+    b1: pasoEstado(b1 && Math.abs(num(b1.ecuacion2)) <= tol ? 'ok' : (b1 ? 'err' : 'pendiente'),
       b1 ? 'Arranque ' + fmt(b1.totalActivo2) : 'Falta el factor interanual'),
     b2: pasoEstado(b2 && b2.ppe.ok && b2.patrimonio.ok ? 'ok' : (b2 ? 'err' : 'pendiente'),
       b2 ? b2.altas.length + ' alta(s) · ' + b2.bajas.length + ' baja(s)' : 'Pendiente'),
@@ -532,7 +532,7 @@ function conteosAnio(modelo, anio){
 
 /* ------------------------------------------------ procesamiento del Año 2 */
 
-function procesarAnio2(m, a1, a2, factor, b1, esf2, er2, emp2){
+function procesarAnio2(m, a1, a2, factor, b1, esf2, er2, emp2, tolCuadre){
   const altas = [], bajas = [];
   (m.ppe ? m.ppe.activos : []).forEach(function(a){
     const anioAdq = anioDe(a.ficha.fecha);
@@ -558,7 +558,8 @@ function procesarAnio2(m, a1, a2, factor, b1, esf2, er2, emp2){
   const cierre = num(m.ppe.porAnio[a2].netoAjust);
   const dep = num(m.ppe.porAnio[a2].depAjustEjercicio);
   const difPpe = red(apertura + altasTotal - bajasTotal - dep - cierre);
-  const tolPpe = Math.max(0.05, Math.abs(num(factor)) * 0.01);
+  const tol = Math.max(TOLERANCIA_CUADRE, num(m.tol, TOLERANCIA_CUADRE), num(tolCuadre, TOLERANCIA_CUADRE));
+  const tolPpe = Math.max(tol, Math.abs(num(factor)) * 0.01);
 
   const pat = emp2 ? {
     inicial:num(emp2.total.inicial), aportes:num(emp2.total.aportes),
@@ -567,7 +568,7 @@ function procesarAnio2(m, a1, a2, factor, b1, esf2, er2, emp2){
     diferencia:red(num(emp2.total.inicial) + num(emp2.total.aportes) + num(emp2.total.otros) +
       num(emp2.total.resultado) - num(emp2.total.final)),
     ok:Math.abs(num(emp2.total.inicial) + num(emp2.total.aportes) + num(emp2.total.otros) +
-      num(emp2.total.resultado) - num(emp2.total.final)) <= 0.05
+      num(emp2.total.resultado) - num(emp2.total.final)) <= tol
   } : {inicial:0, aportes:0, otros:0, resultado:0, final:0, diferencia:0, ok:false};
 
   return {
@@ -621,32 +622,32 @@ function correlacionHorizontal(m, r, b1, c1, esf2, er2, emp2, efe2, tol){
   };
   check('ESF del Año 2 cuadrado', Math.abs(num(esf2.ecuacionAjust)) <= tol,
     'Activo − pasivo − patrimonio = ' + fmt(esf2.ecuacionAjust));
-  check('ESF comparativo del Año 1 cuadrado', Math.abs(num(c1.esf.ecuacion)) <= Math.max(tol, 0.05),
+  check('ESF comparativo del Año 1 cuadrado', Math.abs(num(c1.esf.ecuacion)) <= tol,
     'Activo − pasivo − patrimonio = ' + fmt(c1.esf.ecuacion));
-  check('Arranque B1 igual a comparativos C1', Math.abs(num(b1.totalActivo2) - num(c1.esf.totalActivo)) <= 0.05,
+  check('Arranque B1 igual a comparativos C1', Math.abs(num(b1.totalActivo2) - num(c1.esf.totalActivo)) <= tol,
     'B1 ' + fmt(b1.totalActivo2) + ' vs C1 ' + fmt(c1.esf.totalActivo));
-  check('Patrimonio del Año 2 cierra contra el ESF', Math.abs(num(emp2.total.final) - num(esf2.totalPatrimonioAjust)) <= 0.05,
+  check('Patrimonio del Año 2 cierra contra el ESF', Math.abs(num(emp2.total.final) - num(esf2.totalPatrimonioAjust)) <= tol,
     'EMP ' + fmt(emp2.total.final) + ' vs ESF ' + fmt(esf2.totalPatrimonioAjust));
-  check('Patrimonio abre en el saldo comparativo del Año 1', Math.abs(num(emp2.total.inicial) - num(c1.esf.totalPatrimonio)) <= 0.05,
+  check('Patrimonio abre en el saldo comparativo del Año 1', Math.abs(num(emp2.total.inicial) - num(c1.esf.totalPatrimonio)) <= tol,
     'EMP ' + fmt(emp2.total.inicial) + ' vs C1 ' + fmt(c1.esf.totalPatrimonio));
-  check('Flujo de efectivo abre con el efectivo comparativo', Math.abs(num(efe2b ? efe2b.saldoInicial : 0) - efectivoC1) <= 0.05,
+  check('Flujo de efectivo abre con el efectivo comparativo', Math.abs(num(efe2b ? efe2b.saldoInicial : 0) - efectivoC1) <= tol,
     'EFE ' + fmt(efe2b ? efe2b.saldoInicial : 0) + ' vs caja C1 ' + fmt(efectivoC1));
-  check('Flujo de efectivo cierra con el efectivo del ESF', Math.abs(num(efe2b ? efe2b.saldoFinal : 0) - efectivo2) <= 0.05,
+  check('Flujo de efectivo cierra con el efectivo del ESF', Math.abs(num(efe2b ? efe2b.saldoFinal : 0) - efectivo2) <= tol,
     'EFE ' + fmt(efe2b ? efe2b.saldoFinal : 0) + ' vs caja ' + fmt(efectivo2));
-  check('Flujo comparativo del Año 1 cierra en caja', !efe1c || Math.abs(num(efe1c.saldoFinal) - efectivoC1) <= 0.05,
+  check('Flujo comparativo del Año 1 cierra en caja', !efe1c || Math.abs(num(efe1c.saldoFinal) - efectivoC1) <= tol,
     'EFE Año 1 ' + fmt(efe1c ? efe1c.saldoFinal : 0) + ' vs caja C1 ' + fmt(efectivoC1));
-  check('Resultado del Año 2 igual al movimiento del patrimonio', Math.abs(num(er2.ajust.ejercicio) - num(emp2.total.resultado)) <= 0.05,
+  check('Resultado del Año 2 igual al movimiento del patrimonio', Math.abs(num(er2.ajust.ejercicio) - num(emp2.total.resultado)) <= tol,
     'ERI ' + fmt(er2.ajust.ejercicio) + ' vs EMP ' + fmt(emp2.total.resultado));
-  check('Reserva del Año 2 dentro del patrimonio', Math.abs(num(er2.sub.reserva.ajust) - num(m.patrimonio.tipos.RESERVA.porAnio[r.a2].movAjust)) <= 0.05,
+  check('Reserva del Año 2 dentro del patrimonio', Math.abs(num(er2.sub.reserva.ajust) - num(m.patrimonio.tipos.RESERVA.porAnio[r.a2].movAjust)) <= tol,
     'ERI ' + fmt(er2.sub.reserva.ajust) + ' vs ficha ' + fmt(m.patrimonio.tipos.RESERVA.porAnio[r.a2].movAjust));
-  check('REME del Año 2 aplicado en el modelo', Math.abs(num(er2.reme) - num(r.fase2.reme.aplicado)) <= 0.005,
+  check('REME del Año 2 aplicado en el modelo', Math.abs(num(er2.reme) - num(r.fase2.reme.aplicado)) <= tol,
     'ERI ' + fmt(er2.reme) + ' vs REME ' + fmt(r.fase2.reme.aplicado));
   check('Factor interanual = INPC cierre Año 2 ÷ INPC cierre Año 1',
     r.factorInteranual !== null && Math.abs(r.factorInteranual - (r.indice2 / r.indice1)) < 1e-9,
     factorTxt(r.factorInteranual) + ' = ' + fmt(r.indice2, 4) + ' ÷ ' + fmt(r.indice1, 4));
-  check('EFE comparativo del Año 1 cuadrado', !efe1c || Math.abs(num(efe1c.diferencia)) <= 0.05,
+  check('EFE comparativo del Año 1 cuadrado', !efe1c || Math.abs(num(efe1c.diferencia)) <= tol,
     'Diferencia del flujo ' + fmt(efe1c ? efe1c.diferencia : 0));
-  check('EFE del Año 2 cuadrado', !efe2b || Math.abs(num(efe2b.diferencia)) <= 0.05,
+  check('EFE del Año 2 cuadrado', !efe2b || Math.abs(num(efe2b.diferencia)) <= tol,
     'Diferencia del flujo ' + fmt(efe2b ? efe2b.diferencia : 0));
 
   return {

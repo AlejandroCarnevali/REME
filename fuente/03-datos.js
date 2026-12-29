@@ -231,7 +231,7 @@ function estadoDemo(){
       indiceBase: 'Enero 2016 = 100'
     },
     contador: {apellidos:'', nombres:'', cedula:'', cpc:'', fechaInforme:''},
-    parametros: {tolerancia:0.01, metodoREME:'SALDO', redondeo:2},
+    parametros: {tolerancia:TOLERANCIA_CUADRE, metodoREME:'SALDO', redondeo:2},
     anios: Y,
     indices: seriesIndicesDemo(),
     cuentas: cuentas,

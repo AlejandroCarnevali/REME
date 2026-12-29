@@ -27,10 +27,13 @@ esta página, está en [`MANUAL.md`](MANUAL.md).
 ## 1. Cómo empezar
 
 1. Abra `reme.html` (o el acceso directo `abrir-reme.cmd`).
-2. El sistema arranca con el **caso demostración** del bosquejo (Comercializadora Andina,
-   2017–2020, 11 activos de PPE, 7 movimientos de patrimonio y una serie mensual de INPC).
-   Todos los controles están en verde.
-3. Para datos reales:
+2. La primera vez cree la **cuenta principal** (administrador) con nombre, usuario o correo y
+   una contraseña de al menos 8 caracteres con un número. La cuenta principal no se desactiva,
+   no pierde el rol administrador y su contraseña solo se cambia desde su propia sesión.
+3. Entre con su usuario. El sistema arranca con el **caso demostración** del bosquejo
+   (Comercializadora Andina, 2017–2020, 11 activos de PPE, 7 movimientos de patrimonio y una
+   serie mensual de INPC). Todos los controles están en verde.
+4. Para datos reales:
    - **Cartera y carga masiva → Empezar en blanco** o **Nueva entidad**.
    - Cargue la serie del índice: en **Índices INPC**, use **Cargar archivo .xls/.xlsx** en la
      tarjeta **Cargar el INPC desde archivo** con el `.xls` que descarga del BCV; o pegue la
@@ -39,6 +42,21 @@ esta página, está en [`MANUAL.md`](MANUAL.md).
    - Recorra el **Flujo de reexpresión**: A1, A2 y A3 para el Año 1; B1, B2 y B3 para el
      Año 2; C1 y la correlación horizontal para los comparativos.
    - Revise **Alertas** y emita desde **Ajuste y estados** / **Informe y notas**.
+
+### 1.1 Acceso local y usuarios
+
+- La pestaña **Acceso y usuarios** permite cambiar la propia contraseña y, al administrador,
+  crear usuarios, asignar roles, activarlos o desactivarlos y restablecer contraseñas.
+- Roles: **Administrador** (gestiona usuarios, datos y exportaciones), **Contador** (edita,
+  reexpresa, exporta y respalda) y **Consulta** (solo lectura y exportación).
+- Las contraseñas se guardan como hash **PBKDF2-HMAC-SHA256** (12.000 iteraciones) con sal
+  aleatoria y nunca en texto plano. La sesión vence a las 12 horas o al cerrar el navegador.
+  Tras 5 intentos fallidos la cuenta se bloquea 5 minutos.
+- Los usuarios, la sesión y los datos viven **solo en este navegador**. El acceso protege la
+  interfaz local: no es un servidor de autenticación ni cifra el almacenamiento del equipo.
+  Para respaldar el trabajo use **Exportar JSON**; las cuentas no se exportan.
+- La **tolerancia de cuadre** parte de **0,09** y no puede configurarse por debajo de ese
+  valor. Se aplica a los cuadres del ESF, del flujo de efectivo y de las fases A1–C1.
 
 ---
 
@@ -153,8 +171,9 @@ de patrimonio, nuevo estrato no monetario y método del REME. Todos validan ante
 **Controles que emite el flujo:** `FASE_SIN_COMPARATIVO`, `FASE_INDICE_A1`,
 `FASE_FACTOR_INTERANUAL`, `FASE_ANIOS_NO_CONSECUTIVOS`, `FASE_A1_DESCUADRE`,
 `FASE_B1_DESCUADRE`, `FASE_PPE_ARRANQUE`, `FASE_PAT_ARRANQUE`, `FASE_C1_DESCUADRE` y
-`FASE_ARTICULACION`. La tolerancia de C1 se amplía con el factor para no confundir el redondeo
-de una cifra en dos pasos con un descuadre contable.
+`FASE_ARTICULACION`. La tolerancia base de cuadre es **0,09** por línea y por total; se amplía
+con el factor interanual para no confundir el redondeo de una cifra en dos pasos con un
+descuadre contable. El parámetro no puede quedar por debajo de 0,09.
 
 **Bajas y deterioro.** Una baja saca el activo del saldo al cierre del año y conserva la
 depreciación del año en el resultado; el importe cobrado y el resultado de la venta se registran
@@ -381,8 +400,9 @@ ocho diapositivas 1080 × 1350, texto para Instagram y ZIP de descarga.
    del año en el resultado. El importe cobrado y el resultado de la venta se registran en el ERI
    y en el EFE; mientras falten, el flujo de efectivo lo señalará.
 9. **Redondeo en dos pasos.** C1 multiplica el reporte del Año 1 (redondeado a centavos) por el
-   factor interanual. La tolerancia por línea y por total se amplía con el factor para no
-   confundir el redondeo con un descuadre; el manual lo explica.
+   factor interanual. La tolerancia base de cuadre es 0,09 (piso configurable) por línea y por
+   total, y se amplía con el factor para no confundir el redondeo con un descuadre; el manual
+   lo explica.
 10. **Deterioro.** Se registra como cuenta no monetaria de deterioro acumulado con su fecha de
     origen y su gasto en el resultado; no es un campo automático de la ficha de PPE.
 11. **Año 1 y resultados acumulados.** El sistema calcula las utilidades acumuladas desde los
@@ -396,13 +416,16 @@ ocho diapositivas 1080 × 1350, texto para Instagram y ZIP de descarga.
 
 ```powershell
 cd C:\Users\aleja\Desktop\REA\reme
-& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-reme.mjs        # 133 pruebas
+& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-reme.mjs        # 144 pruebas
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-landing.mjs    # 11 pruebas
 ```
 
-**133 pruebas** que cubren:
+**144 pruebas** que cubren:
 
 - Estructura del archivo (un script, sin dependencias externas, metadatos, impresión).
+- **Acceso local**: creación de la cuenta principal, ingreso, rechazo de claves, bloqueo,
+  usuarios con roles, protección de la cuenta principal, permisos de consulta, contraseñas
+  con PBKDF2-HMAC-SHA256 verificadas contra `node:crypto` y tolerancia de cuadre de 0,09.
 - Arranque real del script en un contexto aislado con DOM mínimo.
 - Menú lateral en **4D**: fondo apilado, bisel, placas elevadas, estado activo, movimiento
   reducido y texto sin sombra.
@@ -522,9 +545,10 @@ reme/
 │  ├─ 12f-exportar-word.js        ← informe .docx (WordprocessingML + ZIP)
 │  ├─ 12g-calculo-reme.js         ← ficha de cálculo del REME
 │  ├─ 13-manual.js                ← manual de uso integrado
+│  ├─ 14-acceso.js                ← acceso local: usuarios, sesión y roles
 │  └─ plantilla.html
 ├─ marca/                         ← logo financiero, icono y perfil de Instagram
-├─ auditoria/auditar-reme.mjs     ← 133 pruebas del sistema
+├─ auditoria/auditar-reme.mjs     ← 144 pruebas del sistema
 ├─ auditoria/auditar-landing.mjs  ← 11 pruebas de la landing
 ├─ pruebas/                       ← formato de recolección, histórico y ajustado objetivo, XLS del BCV y capturas
 ├─ salida/                        ← XLSX, PDF y Word de ejemplo

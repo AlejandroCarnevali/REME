@@ -178,8 +178,9 @@ function vistaEntidad(estado, m){
     '<option value="SALDO"' + (estado.parametros.metodoREME === 'SALDO' ? ' selected' : '') + '>Saldo patrimonial (cuadra los estados) — recomendado</option>' +
     '<option value="MONETARIO"' + (estado.parametros.metodoREME === 'MONETARIO' ? ' selected' : '') + '>Posición monetaria (estimación)</option>' +
     '</select><span class="pista">El método del saldo garantiza activo = pasivo + patrimonio; la estimación monetaria se conserva como referencia en la hoja de trabajo.</span></div>';
-  h += '<div class="campo"><label>Tolerancia de cuadre</label>' + inpTexto('par-tol', estado.parametros.tolerancia, 'parametros.tolerancia', '', 'inputmode="decimal"') +
-    '<span class="pista">Diferencia máxima admitida al comparar totales (en unidades monetarias).</span></div>';
+  h += '<div class="campo"><label>Tolerancia de cuadre</label>' +
+    '<input class="inp" data-k="par-tol" data-campo="num" data-ruta="parametros.tolerancia" inputmode="decimal" value="' + escapar(num(estado.parametros.tolerancia, TOLERANCIA_CUADRE).toFixed(2)) + '">' +
+    '<span class="pista">Diferencia máxima admitida al comparar totales (en unidades monetarias). Mínimo 0,09; se aplica a todos los cuadres.</span></div>';
   h += '<div class="campo"><label>Unidad de presentación</label><input class="inp" value="' + escapar('Unidades monetarias de ' + fechaLarga(estado.empresa.cierre)) + '" disabled>' +
     '<span class="pista">Todos los saldos se expresan en esta unidad.</span></div>';
   h += '</div></div></div>';

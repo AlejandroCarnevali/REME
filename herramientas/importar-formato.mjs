@@ -64,6 +64,7 @@ const A = sandbox.AJUSTE31;
 
 const args = process.argv.slice(2);
 if (args[0] === '--informe'){
+  if (!A.sesionActiva()) A.accesoInstalar({ nombre:'Herramienta de importación', usuario:'herramienta@local', clave:'Herramienta123' });
   const libro = await A.leerXLSX(new Uint8Array(readFileSync(args[1])));
   const r = A.entidadDesdeLibro(libro, args[1].replace(/^.*[\\/]/, ''));
   A.setCartera({ v: 2, activa: 'e1', entidades: [{ id: 'e1', estado: r.estado }], bcv: {} });

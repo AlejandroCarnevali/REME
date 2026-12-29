@@ -465,3 +465,70 @@ table.estados-informe td{padding:5px 7px}
 
 
 
+
+/* ---------- acceso local y usuarios ---------- */
+.acceso-fondo{
+  min-height:100vh;display:grid;place-items:center;padding:28px 16px;
+  background:radial-gradient(1100px 520px at 12% 0%,#dff1ee 0%,rgba(223,241,238,0) 60%),
+    radial-gradient(900px 480px at 100% 100%,#fbf0d8 0%,rgba(251,240,216,0) 58%),var(--bg);
+}
+.acceso-caja{
+  width:min(470px,100%);background:var(--panel);border:1px solid var(--line);
+  border-radius:18px;padding:28px 30px 22px;box-shadow:0 2px 4px rgba(16,37,43,.05),0 24px 60px rgba(16,37,43,.14);
+}
+.acceso-marca{display:flex;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--line2);margin-bottom:18px}
+.acceso-marca .logo{
+  width:44px;height:44px;border-radius:11px;flex:0 0 44px;display:grid;place-items:center;
+  background:linear-gradient(140deg,#14b8a6,#0b5f5a);color:#fff;font-weight:800;font-size:18px;letter-spacing:.5px;
+  box-shadow:0 6px 16px rgba(11,95,90,.28);
+}
+.acceso-marca h1{margin:0;font-size:20px;letter-spacing:.3px}
+.acceso-marca small{display:block;color:var(--muted);font-size:11px;margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
+.acceso-etiqueta{
+  display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--brand);background:var(--brand3);border:1px solid #c7e5e0;border-radius:20px;padding:3px 9px;
+}
+.acceso-caja h2{margin:10px 0 6px;font-size:24px;letter-spacing:-.4px}
+.acceso-intro{margin:0 0 18px;color:var(--ink2);font-size:13px;line-height:1.55}
+.acceso-form label{display:block;font-size:11px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 5px}
+.acceso-form .inp{
+  width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff;font-size:14px;
+}
+.acceso-form .inp:focus{outline:2px solid var(--brand3);border-color:var(--brand2)}
+.acceso-btn{width:100%;justify-content:center;padding:10px 14px;margin-top:18px;font-size:13.5px}
+.acceso-pista{margin:16px 0 0;color:var(--muted);font-size:11.5px;line-height:1.55}
+.acceso-pie{margin-top:18px;padding-top:14px;border-top:1px solid var(--line2);color:var(--muted);font-size:10.5px;text-align:center}
+.acceso-cuenta{
+  margin-top:auto;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.14);
+  border-radius:10px;padding:11px 10px;color:#dbe9ea;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+.acceso-cuenta-nombre{font-weight:700;font-size:12.5px;line-height:1.3;overflow-wrap:anywhere}
+.acceso-cuenta-usuario{font-size:10.5px;color:#8fb3b7;margin-top:2px;overflow-wrap:anywhere}
+.acceso-cuenta-rol{display:inline-block;margin-top:7px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#b9d9d7;background:rgba(20,184,166,.18);border:1px solid rgba(20,184,166,.32);border-radius:20px;padding:2px 7px}
+.acceso-cuenta-acciones{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.acceso-cuenta .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#e6f1f1}
+.acceso-cuenta .btn:hover{background:rgba(255,255,255,.15)}
+.acceso-cuenta .btn.peligro{color:#ffd9d4;border-color:rgba(255,160,150,.3)}
+.lateral .pie{margin-top:0}
+.acceso-resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:10px 0 14px}
+.acceso-resumen>div{border:1px solid var(--line2);background:var(--panel2);border-radius:8px;padding:9px 11px}
+.acceso-resumen span{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700}
+.acceso-resumen b{display:block;margin-top:3px;font-size:12.5px;overflow-wrap:anywhere}
+.acceso-auditoria{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.acceso-auditoria li{border:1px solid var(--line2);border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.5;background:var(--panel2)}
+.acceso-auditoria li span{display:block;color:var(--muted);font-size:10.5px;margin-top:2px}
+.acceso-auditoria li em{display:block;color:var(--ink2);font-style:normal;font-size:11.5px;margin-top:3px}
+.acceso-solo-lectura{margin-bottom:14px}
+table.tbl select.inp.mini{max-width:150px;padding:4px 6px;font-size:11.5px;border:1px solid var(--line);border-radius:6px;background:#fff}
+@media (max-width:1000px){
+  .acceso-cuenta{margin-top:0;width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+  .acceso-cuenta-acciones{margin-top:0;margin-left:auto}
+  .acceso-cuenta-rol{margin-top:0}
+}
+@media (max-width:520px){
+  .acceso-caja{padding:22px 18px 18px}
+  .acceso-caja h2{font-size:21px}
+}
+@media print{
+  .acceso-cuenta{display:none!important}
+}

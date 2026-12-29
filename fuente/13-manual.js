@@ -67,11 +67,19 @@ function vistaManual(estado, m){
     '<li>Opcional: Node 24 para ejecutar la auditoría del proyecto.</li>' +
     '<li>Opcional: una copia del archivo <span class="mono">MANUAL.md</span> para imprimir o compartir la guía completa.</li>' +
     '</ul>';
-  h += '<p>Al abrir el archivo, el sistema arranca con el <b>caso demostración</b> (Comercializadora Andina, 2017–2020) para que pueda recorrer ' +
-    'todas las pantallas sin cargar datos. Para trabajar con datos reales use <b>Cartera y carga masiva → Empezar en blanco</b> o <b>Nueva entidad</b>.</p>';
+  h += '<p>La primera vez que abre el archivo, cree la <b>cuenta principal</b> (administrador). Después, el sistema arranca con el ' +
+    '<b>caso demostración</b> (Comercializadora Andina, 2017–2020) para que pueda recorrer todas las pantallas sin cargar datos. ' +
+    'Para trabajar con datos reales use <b>Cartera y carga masiva → Empezar en blanco</b> o <b>Nueva entidad</b>.</p>';
   h += '<div class="nota"><b>Dónde quedan los datos.</b> En el <span class="mono">localStorage</span> del navegador donde abre el archivo. ' +
     'Si borra los datos del sitio, cambia de navegador o de equipo, el trabajo no viaja solo: use <b>Exportar JSON</b> y luego <b>Importar JSON</b>. ' +
     'El respaldo JSON es la copia de seguridad recomendada antes de cualquier cambio grande.</div>';
+  h += '<h4>Acceso local y usuarios</h4>' +
+    '<p>El acceso se administra en <b>Acceso y usuarios</b>. La cuenta principal no se desactiva, no pierde el rol administrador y su contraseña ' +
+    'solo se cambia desde su propia sesión. Desde ella se crean los demás usuarios y se elige un rol: <b>Administrador</b> (gestiona usuarios, ' +
+    'datos y exportaciones), <b>Contador</b> (edita, reexpresa y exporta) o <b>Consulta</b> (solo lectura y exportación).</p>' +
+    '<p>Las contraseñas se guardan con PBKDF2-HMAC-SHA256 y sal aleatoria, nunca en texto plano. La sesión vence a las 12 horas o al cerrar ' +
+    'el navegador. Tras 5 intentos fallidos la cuenta se bloquea 5 minutos. Los usuarios, la sesión y los datos viven solo en este navegador: ' +
+    'el acceso protege la interfaz local, no sustituye un servidor de autenticación ni cifra el almacenamiento del equipo.</p>';
 
   /* 3 */
   h += '<h3>3. La arquitectura de tres fases</h3>';
@@ -196,8 +204,8 @@ function vistaManual(estado, m){
     '</tbody></table>';
   h += '<p><b>Sobre el redondeo.</b> Cada línea se redondea a dos decimales al reexpresar. Cuando un comparativo se arma en dos pasos ' +
     '(Año 1 en su moneda y luego por el factor interanual), puede aparecer una diferencia de <b>0,01 o 0,02</b> frente a la reexpresión directa. ' +
-    'El sistema la tolera hasta 0,05 por línea y 0,10 por total (la tolerancia se amplía si el factor interanual es muy grande) y la informa; ' +
-    'no es un descuadre contable.</p>';
+    'El sistema la tolera hasta 0,09 por línea y por total (la tolerancia se amplía si el factor interanual es muy grande) y la informa; ' +
+    'no es un descuadre contable. La tolerancia de cuadre se configura en «Entidad y período» y no puede bajar de 0,09.</p>';
   h += '<p><b>Semáforos.</b> Verde: el control se cumple. Ámbar: advertencia que debe revisarse antes de firmar. Rojo: error que impide emitir. ' +
     'La pestaña <b>Alertas</b> reúne todos los códigos con su referencia y el paso del flujo indica dónde corregir.</p>';
 
@@ -286,8 +294,8 @@ function vistaManual(estado, m){
   h += '<h3>14. Preguntas frecuentes</h3>';
   h += '<p><b>El flujo dice que falta el índice de cierre del Año 1.</b> Cargue el INPC del mes de diciembre del Año 1 en <b>Índices INPC</b> ' +
     'o use el formulario <b>Índices de cierre</b> del mapa de fases.</p>';
-  h += '<p><b>Aparece una diferencia de 0,01 o 0,02.</b> Es redondeo a centavos en un cálculo en dos pasos. Mientras esté por debajo de 0,05 por línea ' +
-    '(la tolerancia se amplía con el factor) y 0,10 por total, el sistema lo informa como redondeo, no como error.</p>';
+  h += '<p><b>Aparece una diferencia de 0,01 o 0,02.</b> Es redondeo a centavos en un cálculo en dos pasos. Mientras esté por debajo de 0,09 por línea ' +
+    '(la tolerancia se amplía con el factor) y por total, el sistema lo informa como redondeo, no como error.</p>';
   h += '<p><b>El REME es negativo.</b> Significa pérdida por posición monetaria: los activos monetarios superan a los pasivos monetarios. ' +
     'Revise A3/B3 para ver la PMN y la estimación de control.</p>';
   h += '<p><b>Cambié un saldo y no veo el cambio.</b> El sistema recalcula al confirmar el campo (Enter o salir del campo) o al pulsar el botón del formulario. ' +

@@ -409,7 +409,7 @@ function entidadDesdeLibro(libro, nombreArchivo){
     cuentas: cuentas,
     ppe: ppe,
     patrimonio: pat,
-    parametros: {tolerancia:0.01, metodoREME:'SALDO'}
+    parametros: {tolerancia:TOLERANCIA_CUADRE, metodoREME:'SALDO'}
   });
 
   const bal = estado.cuentas.filter(function(c){ return !c.rol && !c.derivada; }).reduce(function(s, c){
@@ -505,7 +505,7 @@ function entidadesDesdeMatriz(libro, nombreArchivo){
       v: 1,
       empresa: {nombre: g.nombre || g.rif || clave, rif: g.rif || '', pais:'Venezuela', moneda:'Bs.', cierre: cierre},
       anios: aniosEnt, indices: [], cuentas: cuentas, ppe: [], patrimonio: [],
-      parametros: {tolerancia:0.01, metodoREME:'SALDO'}
+      parametros: {tolerancia:TOLERANCIA_CUADRE, metodoREME:'SALDO'}
     }));
   });
 

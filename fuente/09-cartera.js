@@ -49,6 +49,7 @@ function cargarCartera(){
 
 function guardarCartera(){
   try {
+    if (typeof accesoPuede === 'function' && !accesoPuede('editar')) return;
     if (!CARTERA) return;
     const act = entidadActiva();
     if (act && ESTADO) act.estado = ESTADO;

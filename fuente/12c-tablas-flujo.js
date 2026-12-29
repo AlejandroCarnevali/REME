@@ -1,4 +1,4 @@
-﻿/* ============================================================ TABLAS FLUJO
+/* ============================================================ TABLAS FLUJO
    Tablas de los estados por fase y de la correlación horizontal.
    ========================================================================== */
 
@@ -112,7 +112,8 @@ function tablaArranque(b1, c1){
     '<th class="num">Factor</th><th class="num">Arranque Año 2<br><span class="suave">moneda Año 2</span></th>' +
     '<th class="num">Control del modelo</th><th class="num">Diferencia</th></tr></thead><tbody>';
   let maxDif = 0;
-  const tolControl = Math.max(0.05, Math.abs(num(b1.factor)) * 0.0051);
+  const tolControl = Math.max(c1 && c1.tol ? num(c1.tol) : TOLERANCIA_CUADRE,
+    Math.abs(num(b1.factor)) * 0.0051);
   (b1.secciones || []).forEach(function(s){
     h += '<tr class="sec"><td colspan="6">' + escapar(s.titulo) + '</td></tr>';
     (s.lineas || []).forEach(function(l){

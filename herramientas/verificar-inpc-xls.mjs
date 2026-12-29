@@ -1,4 +1,4 @@
-﻿// Verificación real en Chrome: carga el .xls del BCV desde la interfaz.
+// Verificación real en Chrome: carga el .xls del BCV desde la interfaz.
 // Uso: node herramientas/verificar-inpc-xls.mjs <archivo.xls> [captura.png]
 import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
@@ -66,6 +66,11 @@ try {
   await cdp.enviar('Emulation.setDeviceMetricsOverride', { width:1600, height:1200, deviceScaleFactor:1, mobile:false });
   await cdp.enviar('Page.navigate', { url:'file:///' + join(RAIZ, 'reme.html').replace(/\\/g, '/') });
   await DORMIR(1800);
+  const acceso = await cdp.enviar('Runtime.evaluate', {
+    expression: `(()=>{const r=AJUSTE31.accesoInstalar({nombre:'Verificación automática',usuario:'verificacion@local',clave:'Verificacion123'}); if(r.ok) AJUSTE31.render(); return {ok:r.ok,error:r.error};})()`,
+    returnByValue: true
+  });
+  if (!acceso.result.value.ok) throw new Error('No se pudo iniciar la verificación: ' + acceso.result.value.error);
 
   const inicial = await cdp.enviar('Runtime.evaluate', { expression:'AJUSTE31.getEstado().indices.length', returnByValue:true });
   console.log('Índices iniciales:', inicial.result.value);

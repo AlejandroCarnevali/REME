@@ -357,7 +357,7 @@ function vistaFaseA1(estado, m, f){
   h += kpi('Activo del Año 1', fmt(esf.totalActivoAjust, 0), 'Moneda de cierre ' + f.a1, '');
   h += kpi('Pasivo del Año 1', fmt(esf.totalPasivoAjust, 0), 'Partidas monetarias', 'oro');
   h += kpi('Patrimonio del Año 1', fmt(esf.totalPatrimonioAjust, 0), 'Capital, reservas y resultados', '');
-  h += kpi('Ecuación', fmt(esf.ecuacionAjust), 'Activo − pasivo − patrimonio', Math.abs(num(esf.ecuacionAjust)) <= num(m.tol, 0.01) ? '' : 'alerta');
+  h += kpi('Ecuación', fmt(esf.ecuacionAjust), 'Activo − pasivo − patrimonio', Math.abs(num(esf.ecuacionAjust)) <= Math.max(TOLERANCIA_CUADRE, num(m.tol, TOLERANCIA_CUADRE)) ? '' : 'alerta');
   h += '</div>';
   h += '<div class="grid2" style="align-items:start">';
   h += formSaldo(estado, f.a1, 'Año ' + f.a1);
@@ -414,7 +414,7 @@ function vistaFaseA2(estado, m, f){
     'con el índice promedio del ejercicio. La depreciación usa el factor de origen de cada activo, por eso su reexpresión es distinta.</div>' +
     '<div class="nota oro"><b>REME y resultado.</b> El resultado del ejercicio incluye el REME del Año ' + f.a1 + ' (' + fmt(er.reme, 0) + '). ' +
     'La reserva legal se resta después del impuesto y se acumula en las fichas de patrimonio.</div></div>';
-  h += bloqueChequeos([{nombre:'Resultado del ejercicio explicado', ok:Math.abs(num(er.ajust.ejercicio) - (num(er.ajust.sinReme) + num(er.reme) - num(er.sub.reserva.ajust))) <= 0.02,
+  h += bloqueChequeos([{nombre:'Resultado del ejercicio explicado', ok:Math.abs(num(er.ajust.ejercicio) - (num(er.ajust.sinReme) + num(er.reme) - num(er.sub.reserva.ajust))) <= Math.max(TOLERANCIA_CUADRE, num(m.tol, TOLERANCIA_CUADRE)),
     detalle:'Resultado = antes del REME + REME − reserva'}], 'Verificación del ERI');
   h += '<p><button class="btn" data-accion="flujo-paso" data-paso="a3">Continuar con A3 · REME →</button> ' +
     '<button class="btn" data-accion="flujo-paso" data-paso="a1">← Volver a A1</button></p>';
@@ -450,7 +450,7 @@ function vistaFaseB1(estado, m, f){
   h += kpi('Activo de arranque', fmt(b1.totalActivo2, 0), 'Moneda de cierre ' + f.a2, '');
   h += kpi('Factor aplicado', factorTxt(b1.factor), 'INPC ' + fmt(f.indice2, 4) + ' ÷ ' + fmt(f.indice1, 4), 'oro');
   h += kpi('Patrimonio de arranque', fmt(b1.totalPatrimonio2, 0), 'Capital, reservas y resultados', '');
-  h += kpi('Ecuación del arranque', fmt(b1.ecuacion2), 'Debe ser cero', Math.abs(num(b1.ecuacion2)) <= 0.05 ? '' : 'alerta');
+  h += kpi('Ecuación del arranque', fmt(b1.ecuacion2), 'Debe ser cero', Math.abs(num(b1.ecuacion2)) <= Math.max(TOLERANCIA_CUADRE, num(m.tol, TOLERANCIA_CUADRE)) ? '' : 'alerta');
   h += '</div>';
   h += '<div class="card"><header><h3>Arranque de saldos · Año ' + f.a2 + '</h3><div class="der">' +
     pill('ESF Año ' + f.a1 + ' × ' + factorTxt(b1.factor), 'info') + '</div></header><div class="cuerpo sin">' +

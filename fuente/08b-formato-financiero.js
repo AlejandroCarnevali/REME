@@ -620,7 +620,7 @@ function entidadDesdeFormatoFinanciero(libro, nombreArchivo){
     ppe: ppe,
     patrimonio: pat.patrimonio,
     resultadosPrevios: pat.resultadosPrevios,
-    parametros: {tolerancia:0.01, metodoREME:'SALDO', redondeo:2}
+    parametros: {tolerancia:TOLERANCIA_CUADRE, metodoREME:'SALDO', redondeo:2}
   });
 
   const bal = estado.cuentas.filter(function(c){ return !c.rol && !c.derivada; }).reduce(function(s, c){

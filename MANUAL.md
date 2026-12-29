@@ -6,7 +6,7 @@ Flujo de tres fases · formularios de trabajo · verificación de resultados
 | Dato | Valor |
 |---|---|
 | Producto | REME (`reme.html`) |
-| Versión del motor | 1.8.3 |
+| Versión del motor | 1.9.0 |
 | Autor | Alejandro Carnevali |
 | Marco | VEN-NIF PYME; NIIF para las PYMES (versión 2015); BA VEN-NIF vigentes; Sección 31 «Hiperinflación»; NIC 29 como referencia de reexpresión; NISR 4410 para el informe de preparación |
 | Alcance | Reexpresión de estados financieros, REME, comparativos, notas y alertas |
@@ -86,15 +86,38 @@ desde el archivo `.xls/.xlsx` que publica el BCV.
 ### 2.2 Abrir el sistema
 
 1. Doble clic en `abrir-reme.cmd` o en `reme.html`.
-2. El sistema arranca con el **caso demostración**: Comercializadora Andina,
-   ejercicios 2017–2020, 11 activos de propiedad, planta y equipo, 7 movimientos
-   de patrimonio y una serie mensual del INPC.
-3. Recorra las pestañas y el **Flujo de reexpresión** para ver el sistema
-   funcionando con cifras conocidas.
-4. Para datos reales: **Cartera y carga masiva → Empezar en blanco** o
-   **Nueva entidad**.
+2. La primera vez cree la **cuenta principal** (administrador). La cuenta principal no se
+   desactiva, no pierde el rol administrador y su contraseña solo se cambia desde su propia
+   sesión.
+3. Entre con su usuario. El sistema arranca con el **caso demostración**: Comercializadora
+   Andina, ejercicios 2017–2020, 11 activos de propiedad, planta y equipo, 7 movimientos de
+   patrimonio y una serie mensual del INPC.
+4. Recorra las pestañas y el **Flujo de reexpresión** para ver el sistema funcionando con
+   cifras conocidas.
+5. Para datos reales: **Cartera y carga masiva → Empezar en blanco** o **Nueva entidad**.
 
-### 2.3 Dónde quedan los datos
+### 2.3 Acceso local y usuarios
+
+El acceso se administra en la pestaña **Acceso y usuarios**. La cuenta principal crea los
+demás usuarios y les asigna un rol:
+
+| Rol | Puede |
+|---|---|
+| **Administrador** | Gestionar usuarios y roles, activar o desactivar cuentas, restablecer contraseñas, editar datos, reexpresar y exportar |
+| **Contador** | Editar y reexpresar los estados, exportar y respaldar; no administra usuarios |
+| **Consulta** | Ver, imprimir y exportar; los campos y las acciones de edición quedan deshabilitados |
+
+Las contraseñas se guardan con **PBKDF2-HMAC-SHA256** (12.000 iteraciones) y sal aleatoria,
+nunca en texto plano. La sesión vence a las 12 horas o al cerrar el navegador. Tras 5 intentos
+fallidos la cuenta se bloquea 5 minutos. Los usuarios, la sesión y los datos viven **solo en
+este navegador**; el acceso protege la interfaz local y no sustituye un servidor de
+autenticación ni cifra el almacenamiento del equipo. Las cuentas no viajan en el respaldo JSON.
+
+La **tolerancia de cuadre** parte de **0,09** y no puede configurarse por debajo de ese valor.
+Es la diferencia máxima admitida al comparar totales del ESF, del flujo de efectivo y de las
+fases A1–C1; se muestra en **Entidad y período**.
+
+### 2.4 Dónde quedan los datos
 
 En el `localStorage` del navegador donde abre el archivo. Si borra los datos del
 sitio, cambia de navegador o de equipo, el trabajo no viaja solo: use
@@ -306,9 +329,9 @@ del Año 2.
 
 Después el sistema compara la columna resultante con la reexpresión directa del
 modelo y muestra la diferencia máxima por línea y por total. La tolerancia base es
-de 0,05 por línea y 0,10 por total, y se amplía proporcionalmente cuando el factor
+de 0,09 por línea y por total, y se amplía proporcionalmente cuando el factor
 interanual es muy grande; por encima de esa tolerancia se emite
-`FASE_C1_DESCUADRE`.
+`FASE_C1_DESCUADRE`. El parámetro de cuadre no puede configurarse por debajo de 0,09.
 
 ### 7.2 Correlación horizontal
 
@@ -378,8 +401,8 @@ del flujo están en las pantallas A1, B2 y en el mapa de fases.
 Cada línea se redondea a dos decimales al reexpresar. Cuando un comparativo se
 arma en dos pasos (Año 1 en su moneda y luego por el factor interanual), puede
 aparecer una diferencia de **0,01 o 0,02** frente a la reexpresión directa. El
-sistema la tolera hasta 0,05 por línea y 0,10 por total (la tolerancia se amplía
-si el factor interanual es muy grande) y la informa; no es un descuadre contable.
+sistema la tolera hasta 0,09 por línea y por total (la tolerancia se amplía si el
+factor interanual es muy grande) y la informa; no es un descuadre contable.
 
 ### 9.2 Semáforos
 
@@ -545,8 +568,8 @@ formulario **Índices de cierre** del mapa de fases.
 
 **Aparece una diferencia de 0,01 o 0,02.**
 Es redondeo a centavos en un cálculo en dos pasos. Mientras esté por debajo de
-0,05 por línea (la tolerancia se amplía con el factor) y 0,10 por total, el sistema
-lo informa como redondeo, no como error.
+0,09 por línea (la tolerancia se amplía con el factor) y por total, el sistema lo
+informa como redondeo, no como error.
 
 **El REME es negativo.**
 Significa pérdida por posición monetaria: los activos monetarios superan a los

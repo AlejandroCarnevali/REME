@@ -1,4 +1,4 @@
-﻿// Regenera los PDF de ejemplo de REME con Chrome real y el caso demostración.
+// Regenera los PDF de ejemplo de REME con Chrome real y el caso demostración.
 // Uso: node herramientas/generar-pdfs.mjs
 import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync, statSync, rmSync } from 'node:fs';
@@ -79,6 +79,11 @@ try {
   await cdp.enviar('Page.enable');
   await cdp.enviar('Page.navigate', { url: 'file:///' + join(RAIZ, 'reme.html').replace(/\\/g, '/') });
   await DORMIR(1800);
+  const acceso = await cdp.enviar('Runtime.evaluate', {
+    expression: `(()=>{const r=AJUSTE31.accesoInstalar({nombre:'Verificación automática',usuario:'verificacion@local',clave:'Verificacion123'}); if(r.ok) AJUSTE31.render(); return {ok:r.ok,error:r.error};})()`,
+    returnByValue: true
+  });
+  if (!acceso.result.value.ok) throw new Error('No se pudo iniciar la verificación: ' + acceso.result.value.error);
 
   for (const p of PDFS) {
     await irATab(cdp, p.tab);
