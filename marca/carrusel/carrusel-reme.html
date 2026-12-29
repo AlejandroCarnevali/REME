@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>REME · Carrusel ¿Qué hace REME?</title>
+<style>
+  :root{
+    --dark:#052f2c; --dark2:#0b5f5a; --teal:#12a594; --gold:#f3d18a; --gold2:#a97d24;
+    --light:#f2f7f5; --ink:#08252d; --muted:#5e747a; --white:#ffffff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;width:1080px;height:1350px;background:var(--dark);overflow:hidden;
+    font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .slide{position:relative;width:1080px;height:1350px;overflow:hidden;display:none;color:#fff}
+  .slide.active{display:block}
+  .slide.dark{background:
+    radial-gradient(900px 720px at 92% 4%, #126c64 0%, transparent 60%),
+    radial-gradient(760px 700px at -10% 100%, #0b5f5a 0%, transparent 58%),
+    #052f2c}
+  .slide.light{background:
+    radial-gradient(900px 700px at 100% 0%, #e4f2ed 0%, transparent 55%),
+    radial-gradient(700px 600px at 0% 100%, #fbf3e0 0%, transparent 55%),
+    var(--light); color:var(--ink)}
+  .grid{position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px);
+    background-size:108px 108px}
+  .light .grid{background-image:linear-gradient(rgba(8,37,45,.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(8,37,45,.06) 1px, transparent 1px)}
+  .top{position:absolute;left:82px;right:82px;top:52px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+  .brand{display:flex;align-items:center;gap:14px;font-size:29px;font-weight:800;letter-spacing:.04em;line-height:1}
+  .brand img{width:64px;height:64px;display:block}
+  .light .brand{color:var(--ink)}
+  .pag{font-size:20px;font-weight:700;letter-spacing:.14em;color:rgba(255,255,255,.58)}
+  .light .pag{color:#789095}
+  .foot{position:absolute;left:82px;right:82px;bottom:42px;display:flex;justify-content:space-between;align-items:center;
+    padding-top:18px;border-top:1px solid rgba(255,255,255,.16);
+    font-size:17px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.48);z-index:5}
+  .light .foot{border-top-color:#d6e4e0;color:#789095}
+  .content{position:absolute;left:82px;right:82px;top:160px;bottom:100px;z-index:3}
+  .slide:not(.page-1):not(.page-8) .content{display:flex;flex-direction:column;justify-content:center}
+  .eyebrow{font-size:21px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:22px}
+  .light .eyebrow{color:var(--gold2)}
+  h1,h2{margin:0;font-weight:800;letter-spacing:-.044em;line-height:1.02}
+  h1{font-size:94px}
+  h2{font-size:80px;line-height:1.03}
+  .lead{font-size:32px;line-height:1.34;color:#cfe4df;max-width:820px;margin:28px 0 0;font-weight:400}
+  .light .lead{color:#49646a}
+  .gold{color:var(--gold)}
+  .light .gold{color:var(--gold2)}
+  .teal{color:#9eeee1}
+  .light .teal{color:var(--dark2)}
+  .page-1 h1{font-size:91px;line-height:1.0}
+  .page-1 .lead{max-width:610px;margin-top:30px}
+  .cover-icon{position:absolute;right:58px;bottom:150px;width:305px;height:305px;z-index:2;filter:drop-shadow(0 26px 40px rgba(0,0,0,.35))}
+  .desliza{position:absolute;left:82px;bottom:140px;display:flex;align-items:center;gap:14px;font-size:23px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--gold);font-weight:700;z-index:5}
+  .desliza span{display:inline-grid;place-items:center;width:40px;height:40px;border:1px solid rgba(243,209,138,.55);border-radius:50%;font-size:22px;letter-spacing:0}
+  .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+  .card3{background:#fff;border:1px solid #dbeae6;border-radius:24px;padding:26px;min-height:282px;box-shadow:0 20px 50px -38px rgba(8,37,45,.45)}
+  .card3 .num{font-size:21px;letter-spacing:.1em;color:var(--gold2);font-weight:800;margin-bottom:22px}
+  .card3 h3{font-size:30px;margin:0 0 12px;color:var(--ink);letter-spacing:-.02em}
+  .card3 p{font-size:22px;line-height:1.36;color:var(--muted);margin:0}
+  .states{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:38px}
+  .state{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:24px 26px;min-height:184px}
+  .state b{display:block;font-size:43px;letter-spacing:.03em;color:var(--gold);line-height:1;margin-bottom:14px}
+  .state h3{font-size:28px;margin:0 0 8px;letter-spacing:-.015em}
+  .state p{font-size:21px;line-height:1.3;color:#b7d6d1;margin:0}
+  .pill{display:inline-flex;align-items:center;gap:10px;border-radius:999px;padding:12px 20px;font-size:21px;font-weight:650;line-height:1;
+    border:1px solid rgba(243,209,138,.45);color:var(--gold);background:rgba(243,209,138,.08)}
+  .light .pill{border-color:#d9c28b;color:var(--gold2);background:#fff}
+  .formula{display:flex;align-items:stretch;gap:12px;margin:22px 0 34px}
+  .fbox{flex:1;background:#fff;border:1px solid #dbeae6;border-radius:20px;padding:19px 15px;text-align:center;box-shadow:0 18px 42px -36px rgba(8,37,45,.4)}
+  .fbox small{display:block;font-size:16px;letter-spacing:.1em;text-transform:uppercase;color:#789095;font-weight:700}
+  .fbox b{display:block;font-size:26px;line-height:1.2;color:var(--ink);margin-top:8px;letter-spacing:-.02em}
+  .op{display:flex;align-items:center;justify-content:center;width:42px;font-size:38px;font-weight:800;color:var(--gold2)}
+  .cards2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .card2{background:#fff;border:1px solid #dbeae6;border-radius:24px;padding:25px 26px;min-height:255px;box-shadow:0 20px 50px -40px rgba(8,37,45,.4)}
+  .card2 h3{font-size:29px;margin:0 0 12px;color:var(--ink);letter-spacing:-.02em}
+  .card2 .formula-s{font-family:Consolas,"Courier New",monospace;font-size:22px;line-height:1.4;color:var(--dark2);font-weight:700;margin:10px 0 16px}
+  .card2 p{font-size:21px;line-height:1.34;color:var(--muted);margin:0}
+  .checks{margin-top:32px;display:flex;flex-direction:column}
+  .checkrow{display:flex;align-items:center;gap:17px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.11);font-size:29px;line-height:1.2}
+  .check{flex:0 0 43px;width:43px;height:43px;border-radius:50%;border:1px solid rgba(243,209,138,.8);background:rgba(243,209,138,.12);
+    display:grid;place-items:center;color:var(--gold);font-size:24px;font-weight:800}
+  .note{margin-top:28px;font-size:29px;line-height:1.3;color:var(--gold);font-weight:600}
+  .bridge{margin-top:26px;font-size:27px;line-height:1.25;color:var(--dark2);font-weight:700;letter-spacing:-.01em}
+  .report{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;margin-top:30px;align-items:start}
+  .doc{background:#fff;border:1px solid #dbeae6;border-radius:20px;overflow:hidden;box-shadow:0 22px 50px -36px rgba(8,37,45,.5)}
+  .doc-bar{height:12px;background:linear-gradient(90deg,var(--dark2),var(--teal))}
+  .doc-head{padding:22px 26px 20px;display:flex;gap:15px;align-items:center}
+  .doc-head img{width:48px;height:48px;display:block}
+  .doc-head small{display:block;font-size:16px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold2);font-weight:700}
+  .doc-head h3{margin:5px 0 0;font-size:29px;line-height:1.15;color:var(--ink);letter-spacing:-.02em}
+  .doc-row{display:flex;justify-content:space-between;gap:12px;padding:17px 26px;border-top:1px solid #e5efec;font-size:21px;color:#2b474b}
+  .doc-row b{color:var(--dark2);font-weight:650}
+  .doc-foot{padding:18px 26px;border-top:1px solid #e5efec;font-size:17px;color:#789095;letter-spacing:.04em}
+  .chips{display:flex;flex-direction:column;gap:12px;padding-top:4px}
+  .chip{background:#fff;border:1px solid #dbeae6;border-radius:17px;padding:17px 20px;font-size:21px;font-weight:650;color:var(--ink);
+    box-shadow:0 16px 38px -34px rgba(8,37,45,.35);display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .chip b{font-size:16px;letter-spacing:.1em;color:var(--gold2)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:32px}
+  .stat{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.055);border-radius:22px;padding:22px 26px;min-height:148px}
+  .stat b{display:block;font-size:70px;line-height:1;color:var(--gold);letter-spacing:-.04em}
+  .stat span{display:block;margin-top:9px;font-size:22px;line-height:1.25;color:#cfe4df}
+  .micro{margin-top:24px;font-size:20px;line-height:1.35;color:var(--gold);font-weight:600;letter-spacing:.02em}
+  .page-8 .content{top:175px;display:flex;flex-direction:column;align-items:center;text-align:center}
+  .cta-icon{width:286px;height:286px;display:block;margin:0 auto 16px;filter:drop-shadow(0 26px 38px rgba(0,0,0,.35))}
+  .cta h1{font-size:142px;letter-spacing:.06em;margin:0;line-height:.95}
+  .cta .tagline{font-size:22px;letter-spacing:.17em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-top:18px}
+  .cta .rule{width:225px;height:4px;border-radius:2px;background:var(--gold);margin:30px auto}
+  .cta h2{font-size:57px;line-height:1.12;margin:0 0 24px;max-width:860px;letter-spacing:-.035em}
+  .cta .call{font-size:28px;line-height:1.4;color:#cfe4df;margin:0;max-width:720px}
+  .cta .cta-pill{margin-top:28px;background:var(--gold);color:#052f2c;border:0;padding:18px 30px;font-size:22px;font-weight:750;border-radius:999px}
+  .cta .follow{margin-top:22px;font-size:21px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.62);font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- 01 -->
+<section class="slide dark page-1" id="s1">
+  <div class="grid"></div>
+  <div class="top"><div class="brand"><img src="../icono-reme.svg" alt="REME"><span>REME</span></div><div class="pag">01 / 08</div></div>
+  <div class="content">
+    <div class="eyebrow">¿Qué hace REME?</div>
+    <h1>Reexpresa. <span class="gold">Calcula.</span><br>Cuadra. <span class="gold">Informa.</span></h1>
+    <p class="lead">El ajuste por inflación de tus estados financieros, de principio a fin. Sin caja negra.</p>
+  </div>
+  <img class="cover-icon" src="../icono-reme.svg" alt="Símbolo de REME">
+  <div class="desliza">Desliza para ver cómo <span>→</span></div>
+  <div class="foot"><span>REME · Ajuste por inflación</span><span>Sección 31 · NIIF Pymes</span></div>
+</section>
+
+<!-- 02 -->
+<section class="slide light" id="s2">
+  <div class="grid"></div>
+  <div class="top"><div class="brand"><img src="../icono-reme.svg" alt="REME"><span>REME</span></div><div class="pag">02 / 08</div></div>
+  <div class="content">
+    <div class="eyebrow">El problema</div>
+    <h2>El REME no debería<br>ser una caja negra.</h2>
+    <p class="lead">Clasificar partidas, aplicar factores y explicar el patrimonio no se resuelve con una hoja suelta.</p>
+    <div class="cards3">
+      <div class="card3"><div class="num">01</div><h3>Partidas</h3><p>Monetarias y no monetarias, con su método de ajuste.</p></div>
+      <div class="card3"><div class="num">02</div><h3>Factores</h3><p>INPC, cierre, origen y promedio por ejercicio.</p></div>
+      <div class="card3"><div class="num">03</div><h3>Patrimonio</h3><p>Resultado, reservas y ecuación patrimonial.</p></div>
+    </div>
+    <p class="bridge">Ordenar primero. Explicar después.</p>
+  </div>
+  <div class="foot"><span>REME · Ajuste por inflación</span><span>El problema</span></div>
+</section>
+
+<!-- 03 -->
+<section class="slide dark" id="s3">
+  <div class="grid"></div>
+  <div class="top"><div class="brand"><img src="../icono-reme.svg" alt="REME"><span>REME</span></div><div class="pag">03 / 08</div></div>
+  <div class="content">
+    <div class="eyebrow">01 · Reexpresa</div>
+    <h2>Los cuatro estados,<br>en dos monedas.</h2>
+    <p class="lead">Histórico y reexpresado, con comparativos por ejercicio.</p>
+    <div class="states">
+      <div class="state"><b>ESF</b><h3>Situación Financiera</h3><p>Activos, pasivos y patrimonio.</p></div>
+      <div class="state"><b>ERI</b><h3>Resultados Integrales</h3><p>Ingresos, costos, gastos y REME.</p></div>
+      <div class="state"><b>EFE</b><h3>Flujos de Efectivo</h3><p>Operación, inversión y financiación.</p></div>
+      <div class="state"><b>ECP</b><h3>Cambios en el Patrimonio</h3><p>Capital, reservas y resultados.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>REME · Ajuste por inflación</span><span>01 · Reexpresa</span></div>
+</section>
+
+<!-- 04 -->
+<section class="slide light" id="s4">
+  <div class="grid"></div>
+  <div class="top"><div class="brand"><img src="../icono-reme.svg" alt="REME"><span>REME</span></div><div class="pag">04 / 08</div></div>
+  <div class="content">
+    <div class="eyebrow">02 · Calcula</div>
+    <h2>REME por saldo.<br>Control por posición.</h2>
+    <p class="lead">Dos miradas para explicar el resultado, no para tapar diferencias.</p>
+    <div class="formula">
+      <div class="fbox"><small>Resultado antes de REME</small><b>Después de impuesto</b></div>
+      <div class="op">+</div>
+      <div class="fbox"><small>REME</small><b>Resultado Monetario del Ejercicio</b></div>
+      <div class="op">=</div>
+      <div class="fbox"><small>Resultado neto</small><b>Antes de reserva legal</b></div>
+    </div>
+    <div class="cards2">
+      <div class="card2"><h3>Por saldo patrimonial</h3><div class="formula-s">Activo − Pasivo − Patrimonio explicado</div><p>El REME que garantiza la ecuación patrimonial.</p></div>
+      <div class="card2"><h3>Control monetario</h3><div class="formula-s">PMN inicial, PMN final y factores</div><p>La estimación por posición monetaria y su diferencia con el saldo.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>REME · Ajuste por inflación</span><span>02 · Calcula</span></div>
+</section>
+
+<!-- 05 -->
+<section class="slide dark" id="s5">
+  <div class="grid"></div>
+  <div class="top"><div class="brand"><img src="../icono-reme.svg" alt="REME"><span>REME</span></div><div class="pag">05 / 08</div></div>
+  <div class="content">
+    <div class="eyebrow">03 · Cuadra</div>
+    <h2>Cuadra antes de firmar.</h2>
+    <p class="lead">Ecuación patrimonial, arrastre de resultados, depreciación, inventario y fichas: todo contrastado.</p>
+    <div class="checks">
+      <div class="checkrow"><span class="check">✓</span><span>Ecuación patrimonial histórica y reexpresada</span></div>
+      <div class="checkrow"><span class="check">✓</span><span>Arrastre de resultados y reservas</span></div>
+      <div class="checkrow"><span class="check">✓</span><span>Depreciación acumulada vs. costo</span></div>
+      <div class="checkrow"><span class="check">✓</span><span>Inventario del estado de resultados vs. ESF</span></div>
+      <div class="checkrow"><span class="check">✓</span><span>Fichas de PPE y patrimonio vs. saldos</span></div>
+    </div>
+    <p class="note">Alertas con su referencia. El contador decide; el sistema muestra el porqué.</p>
+  </div>
+  <div class="foot"><span>REME · Ajuste por inflación</span><span>03 · Cuadra</span></div>
+</section>
+
+<!-- 06 -->
+<section class="slide light" id="s6">
+  <div class="grid"></div>
+  <div class="top"><div class="brand"><img src="../icono-reme.svg" alt="REME"><span>REME</span></div><div class="pag">06 / 08</div></div>
+  <div class="content">
+    <div class="eyebrow">04 · Informa</div>
+    <h2>Del cálculo al<br>informe firmado.</h2>
+    <p class="lead">Un documento completo, con el REME explicado y listo para revisar.</p>
+    <div class="report">
+      <div class="doc">
+        <div class="doc-bar"></div>
+        <div class="doc-head"><img src="../icono-reme.svg" alt="REME"><div><small>Informe de preparación</small><h3>NISR 4410</h3></div></div>
+        <div class="doc-row"><span>Estados financieros</span><b>4 estados</b></div>
+        <div class="doc-row"><span>Notas a los estados</span><b>1 a 6</b></div>
+        <div class="doc-row"><span>Cálculo del REME</span><b>Nota 4.17</b></div>
+        <div class="doc-row"><span>Firmas</span><b>Contador y representante</b></div>
+        <div class="doc-foot">VEN-NIF PYME · NIIF para las PYMES (versión 2015)</div>
+      </div>
+      <div class="chips">
+        <div class="chip"><span>NIIF Pymes 2015</span><b>MARCO</b></div>
+        <div class="chip"><span>VEN-NIF PYME</span><b>BASE</b></div>
+        <div class="chip"><span>BA VEN-NIF</span><b>VIGENTES</b></div>
+        <div class="chip"><span>PDF</span><b>SALIDA</b></div>
+        <div class="chip"><span>Word</span><b>EDITABLE</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>REME · Ajuste por inflación</span><span>04 · Informa</span></div>
+</section>
+
+<!-- 07 -->
+<section class="slide dark" id="s7">
+  <div class="grid"></div>
+  <div class="top"><div class="brand"><img src="../icono-reme.svg" alt="REME"><span>REME</span></div><div class="pag">07 / 08</div></div>
+  <div class="content">
+    <div class="eyebrow">Para contadores, firmas y empresas</div>
+    <h2>Tu cierre, en un<br>solo archivo.</h2>
+    <p class="lead">Carga el INPC del BCV, importa tu formato, trabaja sin internet y exporta a Excel, PDF, Word y JSON.</p>
+    <div class="stats">
+      <div class="stat"><b>1</b><span>archivo, sin instalación</span></div>
+      <div class="stat"><b>12</b><span>pantallas de trabajo</span></div>
+      <div class="stat"><b>0</b><span>nube obligatoria</span></div>
+      <div class="stat"><b>4</b><span>formatos de salida</span></div>
+    </div>
+    <p class="micro">Cartera por RIF · Importación de formato · Carga del INPC del BCV</p>
+  </div>
+  <div class="foot"><span>REME · Ajuste por inflación</span><span>Para quién</span></div>
+</section>
+
+<!-- 08 -->
+<section class="slide dark page-8 cta" id="s8">
+  <div class="grid"></div>
+  <div class="top"><div class="brand"><img src="../icono-reme.svg" alt="REME"><span>REME</span></div><div class="pag">08 / 08</div></div>
+  <div class="content">
+    <img class="cta-icon" src="../icono-reme.svg" alt="REME">
+    <h1>REME</h1>
+    <div class="tagline">Resultado Monetario del Ejercicio</div>
+    <div class="rule"></div>
+    <h2>El REME deja de ser<br>una caja negra.</h2>
+    <p class="call">Reexpresa, calcula, cuadra e informa. Con el marco VEN-NIF PYME y la NIIF para las PYMES (versión 2015).</p>
+    <div class="cta-pill">Guarda este carrusel</div>
+    <div class="follow">Sigue a REME</div>
+  </div>
+  <div class="foot"><span>REME · Ajuste por inflación</span><span>Sección 31 · NIIF Pymes</span></div>
+</section>
+
+<script>
+  (function(){
+    var id = (location.hash || '#s1').slice(1);
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var target = document.getElementById(id);
+    if (!target || !target.classList.contains('slide')) target = slides[0];
+    slides.forEach(function(s){ s.classList.toggle('active', s === target); });
+  })();
+</script>
+</body>
+</html>

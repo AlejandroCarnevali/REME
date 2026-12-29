@@ -1,0 +1,44 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="400" viewBox="0 0 1400 400" role="img" aria-label="REME · Logo principal">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#149e8e"/>
+      <stop offset=".55" stop-color="#0b5f5a"/>
+      <stop offset="1" stop-color="#062f2c"/>
+    </linearGradient>
+    <radialGradient id="brillo" cx=".2" cy=".12" r=".9">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".2"/>
+      <stop offset=".55" stop-color="#ffffff" stop-opacity=".04"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="oro" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe8ae"/>
+      <stop offset=".42" stop-color="#f3d18a"/>
+      <stop offset="1" stop-color="#a97d24"/>
+    </linearGradient>
+    <filter id="sombra" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#001c19" flood-opacity=".3"/>
+    </filter>
+  </defs>
+
+  <g transform="translate(40 40) scale(0.625)">
+    <rect width="512" height="512" rx="116" fill="url(#fondo)"/>
+    <rect width="512" height="512" rx="116" fill="url(#brillo)"/>
+    <g opacity=".06" stroke="#ffffff" stroke-width="1.1">
+      <path d="M0 128h512M0 256h512M0 384h512M128 0v512M256 0v512M384 0v512"/>
+    </g>
+    <rect x="10" y="10" width="492" height="492" rx="108" fill="none" stroke="#f3d18a" stroke-opacity=".4" stroke-width="3"/>
+    <g filter="url(#sombra)">
+      <circle cx="256" cy="256" r="181" fill="none" stroke="url(#oro)" stroke-width="13"/>
+      <circle cx="256" cy="256" r="161" fill="none" stroke="#f3d18a" stroke-opacity=".28" stroke-width="2"/>
+      <path d="M238 252L300 190" fill="none" stroke="url(#oro)" stroke-width="12" stroke-linecap="round"/>
+      <path d="M300 190L266 198M300 190L292 224" fill="none" stroke="url(#oro)" stroke-width="12" stroke-linecap="round"/>
+      <path d="M196 154V370" fill="none" stroke="#ffffff" stroke-width="52" stroke-linecap="round"/>
+      <path d="M196 154H268C320 154 350 182 350 224C350 266 320 294 268 294H196" fill="none" stroke="#ffffff" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M284 294L360 374" fill="none" stroke="#ffffff" stroke-width="52" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <text x="420" y="218" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="198" font-weight="800" letter-spacing="8" fill="#ffffff">REME</text>
+  <rect x="424" y="252" width="420" height="4" rx="2" fill="#a97d24"/>
+  <text x="424" y="301" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="650" letter-spacing="4.6" fill="#a97d24">AJUSTE POR INFLACIÓN · NIIF PYMES</text>
+</svg>

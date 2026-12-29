@@ -1,0 +1,10 @@
+# Archivos temporales de pruebas y del sistema
+pruebas/tmp-*/
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Dependencias y secretos locales
+node_modules/
+.env
+.env.*
