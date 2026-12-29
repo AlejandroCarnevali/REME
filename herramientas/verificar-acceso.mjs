@@ -84,7 +84,7 @@ try {
   await cdp.enviar('Page.navigate', { url:'file:///' + join(RAIZ, 'reme.html').replace(/\\/g, '/') });
   await DORMIR(1800);
 
-  comprobar(await evaluar(cdp, 'document.querySelector("#setup-nombre") !== null'), 'El primer uso muestra la creación de la cuenta principal');
+  comprobar(await evaluar(cdp, 'document.querySelector("#setup-nombre") !== null'), 'El primer uso muestra la creación de la cuenta administradora');
   comprobar(await evaluar(cdp, 'AJUSTE31.sesionActiva() === false'), 'Sin sesión el sistema está bloqueado');
   await captura(cdp, 'acceso-login.png');
 
@@ -97,7 +97,7 @@ try {
     return true;
   })()`);
   await DORMIR(1800);
-  comprobar(await evaluar(cdp, 'AJUSTE31.sesionActiva() === true'), 'La cuenta principal se crea y abre sesión');
+  comprobar(await evaluar(cdp, 'AJUSTE31.sesionActiva() === true && AJUSTE31.accesoActual().maestro === false'), 'La cuenta administradora se crea y abre sesión, sin master automático');
   comprobar(await evaluar(cdp, 'document.querySelector(\'main[data-tab="panel"]\') !== null'), 'Se muestra la aplicación al crear la cuenta');
   comprobar(await evaluar(cdp, 'document.querySelector(".acceso-cuenta") && document.querySelector(".acceso-cuenta").textContent.includes("Administradora de Prueba")'), 'El lateral muestra el usuario conectado');
 
