@@ -3,7 +3,7 @@
    Motor de cálculo — independiente de la interfaz (probado con Node y en vm)
    ========================================================================== */
 
-const VERSION = '1.11.0';
+const VERSION = '1.12.0';
 const TOLERANCIA_CUADRE = 0.09;
 let _precisionRedondeo = 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];

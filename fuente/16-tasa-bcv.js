@@ -128,8 +128,10 @@ function tasaBcvHTML(){
     h += '<p class="ayuda">Fuente: ' + escapar(tasa.fuente || 'BCV') +
       (tasa.fecha ? ' · ' + escapar(tasa.fecha) : '') +
       (tasa.actualizado ? ' · actualizada ' + escapar(String(tasa.actualizado).slice(0, 16).replace('T', ' ')) : '') + '.</p>';
-    h += '<p><b>Precio de la licencia: USD ' + LICENCIA_PRECIO_USD.toFixed(2) + ' = Bs ' +
+    h += '<p><b>Licencia anual: USD ' + LICENCIA_PRECIO_USD.toFixed(2) + ' = Bs ' +
       fmt(tasaBcvPrecioBs(LICENCIA_PRECIO_USD)) + '</b> a la tasa mostrada.</p>';
+    h += '<p><b>Suscripción 3 períodos: USD ' + LICENCIA_PRECIO_SUSCRIPCION_USD.toFixed(2) + ' = Bs ' +
+      fmt(tasaBcvPrecioBs(LICENCIA_PRECIO_SUSCRIPCION_USD)) + '</b> a la tasa mostrada.</p>';
   } else {
     h += '<p><b>No hay una tasa BCV guardada.</b></p>' +
       '<p class="ayuda">Pulse <b>Actualizar tasa BCV</b> para consultar el servicio. Si trabaja sin conexión, ' +

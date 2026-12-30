@@ -8,6 +8,7 @@ var CLAVE_LICENCIAS = 'ajuste31.licencias.v1';
 var CLAVE_MAESTRO_FIRMADO = 'ajuste31.maestro.v1';
 var LICENCIA_CLAVE_PUBLICA = '4af7b9742f55df65b54dbe08e7f97d605d42e3ad95724a17362166977bd1f6b7b769094ac53bc4eef4d4e2fcb593c9b50046e12479fbec5a427056b97c6faf78';
 var LICENCIA_PRECIO_USD = 40;
+var LICENCIA_PRECIO_SUSCRIPCION_USD = 90;
 var LICENCIAS = [];
 var LICENCIAS_INVALIDAS = 0;
 var MAESTRO_FIRMADO = null;
@@ -124,7 +125,7 @@ function licenciaDecodificar(codigo){
     let payload;
     try { payload = JSON.parse(new TextDecoder('utf-8').decode(bytes)); }
     catch (e) { return {ok:false, error:'El contenido de la licencia no se puede leer.'}; }
-    if (!payload || payload.v !== 1 || (payload.tipo !== 'LICENCIA' && payload.tipo !== 'MAESTRO')){
+    if (!payload || payload.v !== 1 || (payload.tipo !== 'LICENCIA' && payload.tipo !== 'SUSCRIPCION' && payload.tipo !== 'MAESTRO')){
       return {ok:false, error:'El código no corresponde a una licencia de esta versión.'};
     }
     if (payload.tipo === 'LICENCIA'){
@@ -134,6 +135,22 @@ function licenciaDecodificar(codigo){
       if (!isFinite(Number(payload.montoUSD)) || Number(payload.montoUSD) < LICENCIA_PRECIO_USD){
         return {ok:false, error:'La licencia no acredita el monto mínimo de USD ' + LICENCIA_PRECIO_USD + '.'};
       }
+    }
+    if (payload.tipo === 'SUSCRIPCION'){
+      if (!licenciaRif(payload.rif) || !Array.isArray(payload.anios) || payload.anios.length !== 3){
+        return {ok:false, error:'La suscripción debe identificar un RIF y exactamente 3 ejercicios.'};
+      }
+      const anios = payload.anios.map(function(x){ return Number(x); });
+      if (anios.some(function(y){ return !Number.isInteger(y) || y < 2000 || y > 2100; }) ||
+          anios[0] > anios[1] || anios[1] > anios[2] ||
+          anios[1] !== anios[0] + 1 || anios[2] !== anios[1] + 1){
+        return {ok:false, error:'La suscripción solo cubre 3 ejercicios consecutivos.'};
+      }
+      if (!isFinite(Number(payload.montoUSD)) || Number(payload.montoUSD) < LICENCIA_PRECIO_SUSCRIPCION_USD){
+        return {ok:false, error:'La suscripción no acredita el monto mínimo de USD ' + LICENCIA_PRECIO_SUSCRIPCION_USD + '.'};
+      }
+      payload.anios = anios;
+      payload.anio = anios[2];
     }
     payload.rif = payload.rif ? licenciaRif(payload.rif) : '';
     payload.anio = payload.anio ? Number(payload.anio) : 0;
@@ -184,7 +201,7 @@ function licenciaCargarLista(codigos){
   LICENCIAS_INVALIDAS = 0;
   (codigos || []).forEach(function(codigo){
     const v = licenciaDecodificar(codigo);
-    if (v.ok && v.payload.tipo === 'LICENCIA'){
+    if (v.ok && (v.payload.tipo === 'LICENCIA' || v.payload.tipo === 'SUSCRIPCION')){
       if (!LICENCIAS.some(function(x){ return x.codigo === codigo; })){
         LICENCIAS.push({codigo:codigo, payload:v.payload});
       }
@@ -220,11 +237,14 @@ function licenciaActivaEntidad(estado){
   const rif = licenciaRif(estado.empresa ? estado.empresa.rif : '');
   const anio = licenciaAnioEntidad(estado);
   if (!rif || !anio) return null;
+  let anual = null, suscripcion = null;
   for (let i = 0; i < LICENCIAS.length; i++){
     const p = LICENCIAS[i].payload;
-    if (p.tipo === 'LICENCIA' && p.rif === rif && Number(p.anio) === anio) return p;
+    if (p.rif !== rif) continue;
+    if (p.tipo === 'SUSCRIPCION' && p.anios && p.anios.indexOf(anio) >= 0) suscripcion = p;
+    else if (p.tipo === 'LICENCIA' && Number(p.anio) === anio) anual = p;
   }
-  return null;
+  return suscripcion || anual;
 }
 function licenciaVistaPermitida(tab){
   // La consulta y el ajuste son visibles sin licencia. El pago se exige al
@@ -256,7 +276,9 @@ function licenciaActivar(codigo){
   if (!sesionActiva()) return {ok:false, error:'Inicie sesión para activar una licencia.'};
   const v = licenciaDecodificar(codigo);
   if (!v.ok) return {ok:false, error:v.error};
-  if (v.payload.tipo !== 'LICENCIA') return {ok:false, error:'Ese código es una credencial maestra, no una licencia.'};
+  if (v.payload.tipo !== 'LICENCIA' && v.payload.tipo !== 'SUSCRIPCION'){
+    return {ok:false, error:'Ese código es una credencial maestra, no una licencia.'};
+  }
   const code = String(codigo).trim();
   const codigos = licenciaLeerCodigos();
   if (codigos.indexOf(code) < 0) codigos.push(code);
@@ -299,11 +321,13 @@ function licenciaPrecioHTML(){
       (TASA_BCV.fecha ? ' (' + escapar(TASA_BCV.fecha) + ')' : '') + '.';
   }
   return '<p class="ayuda"><b>Precio:</b> USD ' + LICENCIA_PRECIO_USD.toFixed(2) +
-    ' por entidad/RIF y ejercicio. El comparativo del ejercicio anterior va incluido.' + tasa +
+    ' anual por entidad/RIF, o <b>USD ' + LICENCIA_PRECIO_SUSCRIPCION_USD.toFixed(2) +
+    ' por suscripción de 3 ejercicios consecutivos</b> para el mismo RIF. Los comparativos inmediatos van incluidos.' + tasa +
     ' El pago en bolívares se calcula a la tasa BCV acordada al emitir la licencia.</p>';
+  // Nota: la suscripción se emite con el RIF y los tres años ya fijados en la firma.
 }
 function licenciaFormularioActivacion(){
-  return '<div class="campo"><label for="lic-codigo">Código de licencia firmado</label>' +
+  return '<div class="campo"><label for="lic-codigo">Código de licencia o suscripción firmado</label>' +
     '<textarea id="lic-codigo" class="inp" spellcheck="false" placeholder="REME1.…"></textarea>' +
     '</div><p><button class="btn primario" data-accion="licencia-activar">Activar licencia</button></p>';
 }
@@ -318,7 +342,8 @@ function vistaLicencias(estado, m){
   let h = '<div class="kpis">';
   h += kpi('Ejercicio', anio ? String(anio) : '—', 'Presentación de ' + escapar(emp.nombre || 'la entidad'), '');
   h += kpi('RIF', rif || '—', 'La licencia se ata a este RIF', '');
-  h += kpi('Precio', 'USD ' + LICENCIA_PRECIO_USD.toFixed(2), 'Por entidad/RIF y ejercicio', 'oro');
+  h += kpi('Anual', 'USD ' + LICENCIA_PRECIO_USD.toFixed(2), 'Un entidad/RIF y ejercicio', 'oro');
+  h += kpi('3 períodos', 'USD ' + LICENCIA_PRECIO_SUSCRIPCION_USD.toFixed(2), 'Mismo RIF, 3 ejercicios consecutivos', 'oro');
   h += kpi('Estado', master ? 'Master firmado' : (activa ? 'Licencia activa' : 'Licencia pendiente'), master ? 'Acceso total sin pago' : (activa ? 'Ejercicio habilitado' : 'Descarga e impresión bloqueadas'), master || activa ? '' : 'alerta');
   h += '</div>';
 
@@ -331,19 +356,26 @@ function vistaLicencias(estado, m){
     h += '<p class="ayuda">Su cuenta tiene la <b>credencial maestra firmada</b> de ' + escapar(MAESTRO_FIRMADO ? MAESTRO_FIRMADO.titular : 'Alejandro Carnevali') +
       '. No paga licencias y su sesión se conserva abierta en este equipo.</p>';
   } else if (activa){
-    h += '<p><b>Ejercicio ' + escapar(String(activa.anio)) + ' · RIF ' + escapar(activa.rif) + '</b> habilitado.</p>' +
+    const esSuscripcion = activa.tipo === 'SUSCRIPCION';
+    h += '<p><b>' + (esSuscripcion
+      ? 'Suscripción 3 períodos · ejercicios ' + escapar((activa.anios || []).join(', '))
+      : 'Ejercicio ' + escapar(String(activa.anio))) + ' · RIF ' + escapar(activa.rif) + '</b> habilitado.</p>' +
       '<p class="ayuda">Licencia emitida el ' + escapar(activa.emitida || '—') +
       ' por USD ' + Number(activa.montoUSD).toFixed(2) +
       (Number(activa.tasaBCV) > 0 ? ' y Bs ' + fmt(Number(activa.bolivares) || 0) + ' a tasa BCV ' + fmt(Number(activa.tasaBCV) || 0) +
         (activa.tasaFecha ? ' (' + escapar(activa.tasaFecha) + ')' : '') +
         (activa.tasaFuente ? ' · ' + escapar(activa.tasaFuente) : '') : '') +
-      '. El comparativo del ejercicio anterior queda incluido.</p>';
+      (esSuscripcion
+        ? '. La suscripción queda atada a este RIF y a esos tres ejercicios consecutivos; no sirve para presentar otro ejercicio ni otra empresa. El comparativo inmediato de cada ejercicio va incluido.</p>'
+        : '. El comparativo del ejercicio anterior queda incluido.</p>');
   } else {
     h += '<p><b>La licencia del ejercicio ' + (anio || '—') + ' para el RIF ' + (rif || '—') + ' está pendiente.</b></p>' +
       '<p class="ayuda">Puede ver el ajuste, las notas y los estados sin pagar, y cargar o corregir la información. ' +
-      'Para descargar, imprimir o exportar el resultado de este ejercicio se necesita la licencia.</p>' +
+      'Para descargar, imprimir o exportar el resultado de este ejercicio se necesita una licencia anual ' +
+      'o una suscripción de 3 ejercicios consecutivos para este mismo RIF.</p>' +
       licenciaPrecioHTML() +
-      '<p class="ayuda">Después del pago, el administrador emite un código firmado a este RIF y ejercicio. ' +
+      '<p class="ayuda">Después del pago, el administrador emite un código firmado a este RIF y ejercicio, ' +
+      'o una suscripción de 3 períodos con los años ya fijados en la firma. ' +
       'Péguelo abajo y actívelo. El código no se puede fabricar sin la clave privada del autor.</p>';
   }
   h += '<div class="separador"></div>' + licenciaFormularioActivacion();
@@ -355,10 +387,12 @@ function vistaLicencias(estado, m){
   if (!LICENCIAS.length){
     h += '<div class="cuerpo"><p class="ayuda">Todavía no hay licencias activadas en este navegador.</p></div>';
   } else {
-    h += '<div class="envoltura-tabla"><table class="tbl compacta"><thead><tr><th>Ejercicio</th><th>RIF</th><th class="num">USD</th><th class="num">Tasa BCV</th><th class="num">Bs</th><th>Emitida</th></tr></thead><tbody>';
+    h += '<div class="envoltura-tabla"><table class="tbl compacta"><thead><tr><th>Tipo</th><th>Período</th><th>RIF</th><th class="num">USD</th><th class="num">Tasa BCV</th><th class="num">Bs</th><th>Emitida</th></tr></thead><tbody>';
     LICENCIAS.slice().sort(function(a, b){ return Number(b.payload.anio) - Number(a.payload.anio); }).forEach(function(x){
       const p = x.payload;
-      h += '<tr><td>' + escapar(String(p.anio)) + '</td><td class="mono">' + escapar(p.rif) + '</td>' +
+      h += '<tr><td>' + (p.tipo === 'SUSCRIPCION' ? '3 períodos' : 'Anual') + '</td>' +
+        '<td>' + (p.tipo === 'SUSCRIPCION' && p.anios ? escapar(p.anios.join('–')) : escapar(String(p.anio))) + '</td>' +
+        '<td class="mono">' + escapar(p.rif) + '</td>' +
         '<td class="num">' + fmt(Number(p.montoUSD) || 0) + '</td><td class="num">' + fmt(Number(p.tasaBCV) || 0) + '</td>' +
         '<td class="num">' + fmt(Number(p.bolivares) || 0) + '</td><td class="suave">' + escapar(p.emitida || '—') + '</td></tr>';
     });
@@ -436,5 +470,6 @@ var LICENCIAS_API = {
   vista: vistaLicencias,
   bloqueo: vistaBloqueoLicencia,
   precioUSD: LICENCIA_PRECIO_USD,
+  precioSuscripcionUSD: LICENCIA_PRECIO_SUSCRIPCION_USD,
   clavePublica: LICENCIA_CLAVE_PUBLICA
 };

@@ -86,8 +86,10 @@ function vistaManual(estado, m){
     'cerrar el navegador. Tras 5 intentos fallidos la cuenta se bloquea 5 minutos. Los usuarios, la sesión y los datos viven solo en este ' +
     'navegador: el acceso protege la interfaz local, no sustituye un servidor de autenticación ni cifra el almacenamiento del equipo.</p>' +
     '<h4>Licencias y pago</h4>' +
-    '<p>Cada <b>entidad/RIF</b> y <b>ejercicio de presentación</b> requiere una licencia de <b>USD 40</b>; el comparativo del ejercicio ' +
-    'anterior va incluido. Sin licencia se pueden descargar la plantilla, cargarla y <b>ver</b> el ajuste, los estados y las notas; quedan ' +
+    '<p>Cada <b>entidad/RIF</b> y <b>ejercicio de presentación</b> requiere una licencia de <b>USD 40</b>, o una ' +
+    '<b>suscripción de USD 90 por 3 ejercicios consecutivos</b> del mismo RIF (por ejemplo 2022, 2023 y 2024). La firma incluye el RIF y ' +
+    'los tres años exactos; no sirve para otro RIF ni para presentar un ejercicio fuera del bloque. Cada año incluye su comparativo inmediato. ' +
+    'Sin licencia se pueden descargar la plantilla, cargarla y <b>ver</b> el ajuste, los estados y las notas; quedan ' +
     'bloqueadas la impresión y las descargas del resultado. El pago es manual y se conviene en bolívares a la tasa BCV. El autor emite un ' +
     'código firmado (ECDSA P-256) que se activa en <b>Licencias</b>; el producto solo contiene la clave pública. La tasa BCV USD/VES se consulta ' +
     'al abrir el sistema en el servicio de REME, se guarda para usar sin conexión y el administrador puede cargar una tasa manual de respaldo. ' +

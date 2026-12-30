@@ -255,6 +255,32 @@ prueba('Una licencia firmada habilita la descarga del ejercicio por RIF y año',
   afirmar(!A.licenciaActivar(alterada).ok, 'Una licencia alterada debe rechazarse');
 });
 
+prueba('Una suscripción de 3 períodos queda atada al RIF y a esos años', () => {
+  const est = A.getEstado();
+  const rif = est.empresa.rif;
+  const anios = est.anios.slice(-3);
+  const sub = firmarPrueba({ v:1, tipo:'SUSCRIPCION', rif, anios, anio:anios[2], montoUSD:90,
+    tasaBCV:36.5, bolivares:3285, titular:'Auditoría suscripción', emitida:'2026-12-30', id:'sub-test' });
+  const r = A.licenciaActivar(sub);
+  afirmar(r.ok, 'No se pudo activar la suscripción: ' + r.error);
+  const activa = A.licenciaEstado().activa;
+  igual(activa.tipo, 'SUSCRIPCION', 'Debe quedar activa la suscripción');
+  igual(activa.anios.join(','), anios.join(','), 'Años de la suscripción');
+  const h = A.generate('licencias');
+  contiene(h, 'Suscripción 3 períodos', 'La interfaz debe mostrar la suscripción');
+  contiene(h, anios.join(', '), 'La interfaz debe listar los tres años');
+  const fuera = JSON.parse(JSON.stringify(est));
+  fuera.anios = [anios[0] + 1, anios[1] + 1, anios[2] + 1];
+  fuera.empresa.cierre = (anios[2] + 1) + '-12-31';
+  igual(A.licencias.activaEntidad(fuera), null, 'No debe habilitar un ejercicio fuera de los 3 años');
+  const otraEmpresa = JSON.parse(JSON.stringify(est));
+  otraEmpresa.empresa.rif = 'J-99999999-9';
+  igual(A.licencias.activaEntidad(otraEmpresa), null, 'No debe habilitar otra empresa');
+  const mal = firmarPrueba({ v:1, tipo:'SUSCRIPCION', rif, anios:[anios[0], anios[1], anios[2] + 1],
+    montoUSD:90, emitida:'2026-12-30', id:'sub-mal' });
+  afirmar(!A.licenciaActivar(mal).ok, 'La suscripción con años no consecutivos debe rechazarse');
+});
+
 prueba('La credencial maestra firmada convierte la cuenta en master', () => {
   const credencial = firmarPrueba({ v:1, tipo:'MAESTRO', titular:'Alejandro Carnevali',
     emitida:'2026-12-29', id:'master-test' });

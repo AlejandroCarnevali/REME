@@ -6,7 +6,7 @@ Flujo de tres fases · formularios de trabajo · verificación de resultados
 | Dato | Valor |
 |---|---|
 | Producto | REME (`reme.html`) |
-| Versión del motor | 1.11.0 |
+| Versión del motor | 1.12.0 |
 | Autor | Alejandro Carnevali |
 | Marco | VEN-NIF PYME; NIIF para las PYMES (versión 2015); BA VEN-NIF vigentes; Sección 31 «Hiperinflación»; NIC 29 como referencia de reexpresión; NISR 4410 para el informe de preparación |
 | Alcance | Reexpresión de estados financieros, REME, comparativos, notas y alertas |
@@ -130,16 +130,20 @@ seguridad recomendada antes de cualquier cambio grande.
 
 ### 2.5 Licencias y pago
 
-Cada **entidad/RIF** y **ejercicio de presentación** necesita una licencia de **USD 40**.
-El comparativo del ejercicio anterior queda incluido. Sin licencia se pueden descargar la
+Cada **entidad/RIF** y **ejercicio de presentación** necesita una licencia de **USD 40**, o se
+puede comprar una **suscripción de USD 90 para 3 ejercicios consecutivos** del mismo RIF (por
+ejemplo 2022, 2023 y 2024). La suscripción queda firmada con el RIF y los tres años exactos:
+no sirve para otro RIF ni para un ejercicio fuera del bloque. Cada año incluye su comparativo
+inmediato. Sin licencia se pueden descargar la
 plantilla, cargarla y **ver** el ajuste, los estados y las notas; quedan bloqueadas la
 **impresión y las descargas del resultado** (Libro XLSX, Ajustados XLSX, Word, flujo y
 exportaciones de cartera). La plantilla y el respaldo JSON siguen disponibles.
 
 El pago es manual (Pago Móvil, Zelle, USDT o transferencia) y se conviene en bolívares a la
 **tasa BCV**. Después del pago, el autor genera con `herramientas/licencias-reme.mjs` un
-código firmado para el RIF y el ejercicio; el código registra el monto USD, la tasa BCV y el
-equivalente en bolívares. El usuario lo pega en **Licencias** y activa el ejercicio.
+código firmado para el RIF y el ejercicio, o una suscripción firmada con los tres años; el
+código registra el monto USD, la tasa BCV y el equivalente en bolívares. El usuario lo pega en
+**Licencias** y activa el ejercicio o el bloque.
 
 La **tasa BCV USD/VES** se consulta al abrir el sistema en el servicio de REME, se cachea y se
 guarda en el navegador para trabajar sin conexión. La herramienta de emisión también consulta

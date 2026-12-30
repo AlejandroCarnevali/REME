@@ -71,6 +71,11 @@ esta página, está en [`MANUAL.md`](MANUAL.md).
 - Cada **entidad/RIF** y **ejercicio de presentación** requiere una licencia de **USD 40**.
   El comparativo del ejercicio anterior va incluido en esa licencia. Ejemplo: ajustar y
   presentar el ejercicio 2024 de una empresa cuesta USD 40.
+- También se emite una **suscripción de 3 ejercicios consecutivos por USD 90** para un mismo
+  RIF (por ejemplo 2022, 2023 y 2024). La firma incluye el RIF y la lista exacta de años; la
+  aplicación solo libera la descarga si el RIF de la entidad y el ejercicio de presentación
+  están en esa lista. No se puede cambiar a otro RIF ni presentar un ejercicio fuera del
+  bloque. Cada uno de los tres años incluye su comparativo inmediato.
 - Sin licencia se pueden descargar la plantilla, cargarla y **ver** el ajuste, los estados y
   las notas. Quedan bloqueadas la **impresión y las descargas del resultado** (Libro XLSX,
   Ajustados XLSX, Word, flujo y exportaciones de cartera). La plantilla, el respaldo JSON y el
@@ -88,12 +93,22 @@ esta página, está en [`MANUAL.md`](MANUAL.md).
   `REME_LICENCIAS_CLAVE`. Sin esa clave no se pueden fabricar códigos válidos.
 - La protección es offline: impide falsificar licencias, pero un usuario con conocimientos
   técnicos que modifique el HTML podría alterar la comprobación. Para una protección de
-  servidor habría que reescribir REME como servicio web y renunciar al archivo offline.
+  servidor habría que reescribir REME como servicio web y renunciar al archivo offline. El
+  código no está atado a un equipo: puede usarse en otra instalación con el mismo RIF y los
+  mismos años; si se quiere limitar por equipo hay que añadir un identificador de instalación.
+- Para bloquear que se presente un año distinto al comprado, la aplicación revisa el **último
+  ejercicio del estado** (el de presentación). Un año fuera del bloque 2022–2024, como 2025 o
+  2021, no habilita la descarga. El año inmediato anterior de cada presentación se admite como
+  comparativo, según la política ya existente.
 
 ```powershell
 # Licencia de una empresa y ejercicio con la tasa BCV vigente
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' herramientas/licencias-reme.mjs licencia `
   --rif J-12345678-9 --anio 2024 --titular "Cliente"
+
+# Suscripción de 3 ejercicios consecutivos para el mismo RIF
+& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' herramientas/licencias-reme.mjs suscripcion `
+  --rif J-12345678-9 --anios 2022,2023,2024 --titular "Cliente"
 
 # Credencial maestra de Alejandro
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' herramientas/licencias-reme.mjs maestro `
@@ -459,11 +474,11 @@ ocho diapositivas 1080 × 1350, texto para Instagram y ZIP de descarga.
 
 ```powershell
 cd C:\Users\aleja\Desktop\REA\reme
-& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-reme.mjs        # 152 pruebas
+& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-reme.mjs        # 153 pruebas
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-landing.mjs    # 11 pruebas
 ```
 
-**152 pruebas** que cubren:
+**153 pruebas** que cubren:
 
 - Estructura del archivo (un script, sin dependencias externas, metadatos, impresión).
 - **Acceso local**: creación de una cuenta administradora (sin master automático), ingreso,
@@ -473,7 +488,10 @@ cd C:\Users\aleja\Desktop\REA\reme
 - **Licencias**: firma ECDSA P-256 verificada con un par de claves efímero, activación por
   RIF/ejercicio, rechazo de códigos alterados, vista del resultado sin licencia, bloqueo de
   impresión y descargas sin licencia, desbloqueo con licencia válida y exención del master
-  firmado. La suite no contiene la clave privada real ni un código de licencia de producción.
+  firmado. Prueba también la **suscripción de 3 períodos**: se activa, se reconoce como tipo
+  `SUSCRIPCION`, no libera un ejercicio posterior, no libera otro RIF y rechaza tres años no
+  consecutivos. La suite no contiene la clave privada real ni un código de licencia de
+  producción.
 - **Tasa BCV**: el servicio `/api/tasa-bcv` consulta la fuente oficial con timeout, responde
   con CORS y cachea; la app guarda la última tasa, muestra el precio de USD 40 en bolívares y
   permite una tasa manual solo al administrador o master.
@@ -604,7 +622,7 @@ reme/
 │  ├─ 16-tasa-bcv.js              ← tasa BCV, caché local y precio en bolívares
 │  └─ plantilla.html
 ├─ marca/                         ← logo financiero, icono y perfil de Instagram
-├─ auditoria/auditar-reme.mjs     ← 152 pruebas del sistema
+├─ auditoria/auditar-reme.mjs     ← 153 pruebas del sistema
 ├─ auditoria/auditar-landing.mjs  ← 11 pruebas de la landing
 ├─ pruebas/                       ← formato de recolección, histórico y ajustado objetivo, XLS del BCV y capturas
 ├─ salida/                        ← XLSX, PDF y Word de ejemplo
