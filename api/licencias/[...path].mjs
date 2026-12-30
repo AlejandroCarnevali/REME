@@ -3,7 +3,7 @@
 // firmada (Authorization: Bearer REME1...).
 import {
   configuracionCompleta, crearOrden, obtenerOrden, listarOrdenes,
-  listarEntitlements, aprobarOrden, rechazarOrden,
+  listarEntitlements, crearPrueba, listarPruebas, aprobarOrden, rechazarOrden,
   ErrorLicencia
 } from '../_lib/licencias-servicio.mjs';
 import { ErrorAutorizacion, exigirMaestro, verificarCredencialMaestra } from '../_lib/licencias-auth.mjs';
@@ -112,6 +112,11 @@ export function crearManejador(opciones = {}) {
         const r = await crearOrden(db, datos, { fetchImpl, env });
         return json(res, 201, { ok: true, order: r.order, notificacion: r.telegram });
       }
+      if (metodo === 'POST' && ruta === '/prueba') {
+        const datos = await leerJson(req);
+        const r = await crearPrueba(db, datos);
+        return json(res, 201, { ok: true, ...r });
+      }
       if (metodo === 'GET' && segmentos.length === 2 && segmentos[0] === 'ordenes') {
         const order = await obtenerOrden(db, segmentos[1]);
         if (!order) throw new ErrorLicencia('La orden no existe.', 404);
@@ -132,6 +137,11 @@ export function crearManejador(opciones = {}) {
         const status = query.get('status') || '';
         const orders = await listarOrdenes(db, { status });
         return json(res, 200, { ok: true, orders });
+      }
+      if (metodo === 'GET' && ruta === '/admin/trials') {
+        exigirMaestro(req);
+        const trials = await listarPruebas(db, { rif: query.get('rif') });
+        return json(res, 200, { ok: true, trials });
       }
       if (metodo === 'POST' && segmentos.length === 4 && segmentos[0] === 'admin' && segmentos[1] === 'orders' && segmentos[3] === 'approve') {
         const maestro = exigirMaestro(req);

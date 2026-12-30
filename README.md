@@ -119,9 +119,13 @@ esta página, está en [`MANUAL.md`](MANUAL.md).
 
 ### 1.3 Órdenes de pago, Telegram y panel Master
 
-La pestaña **Licencias** muestra dos tarjetas: **Ejercicio actual** (USD 40) y **Pack 3
-ejercicios consecutivos** (USD 90, ahorro USD 30). El pack arranca en el ejercicio de
-presentación: 2024 genera 2024–2026, 2020 genera 2020–2022. La app valida el RIF y el
+La pestaña **Licencias** muestra tres tarjetas: **Ejercicio único** (USD 40), **Pack 3
+ejercicios consecutivos** (USD 90, ahorro USD 30) y **Prueba gratuita de 1 año** (USD 0).
+El cliente elige el año de inicio que necesite; no está limitado al ejercicio de
+presentación. El pack cubre tres ejercicios consecutivos desde ese año (por ejemplo
+2022–2024). La prueba gratuita cubre un ejercicio y su comparativo inmediato, se activa
+de inmediato sin pago ni aprobación y es una sola vez por usuario (correo) y por RIF; si
+ya se usó, el sistema rechaza el reintento con `PRUEBA_USADA`. La app valida el RIF y el
 ejercicio antes de mostrar el formulario.
 
 - El cliente ve la tasa BCV con fecha DD/MM/AAAA, el monto exacto en Bs. y los datos
@@ -138,18 +142,23 @@ ejercicio antes de mostrar el formulario.
   ejercicio (incluido el comparativo inmediato).
 - La restricción única `(source_bank, reference_last6, payment_date)` impide reportar dos
   veces el mismo comprobante. La base es **libSQL/Turso**; el esquema está en
-  `migraciones/001-licencias.sql` y `herramientas/migrar-licencias.mjs`.
+  `migraciones/001-licencias.sql` y `herramientas/migrar-licencias.mjs`; la prueba gratuita
+  vive en `trial_grants` y se expone en `/api/licencias/entitlements` como derecho activo.
 - La API es `api/licencias/[...path].mjs`:
   - `GET /api/licencias/config` — planes, bancos y tasa.
   - `GET /api/licencias/entitlements?rif=...&anio=...`
   - `POST /api/licencias/ordenes` — crea la orden y notifica a Telegram.
+  - `POST /api/licencias/prueba` — activa la prueba gratuita de 1 año (una por usuario/RIF).
   - `GET /api/licencias/ordenes/{id}` — estado y, si está aprobada, entitlements.
+  - `GET /api/licencias/admin/trials` — lista las pruebas gratuitas (master).
   - `GET /api/licencias/admin/orders`, `POST /api/licencias/admin/orders/{id}/approve` y
     `POST /api/licencias/admin/orders/{id}/reject` — exigen `Authorization: Bearer` con
     la credencial maestra firmada.
 - El panel Master es `master.html`, servido en `/master/licencias`. Lee la credencial
   maestra activada en el mismo navegador o pide pegarla en el equipo donde se abra. El
-  servidor verifica la firma ECDSA contra la clave pública, no confía en el cliente.
+  servidor verifica la firma ECDSA contra la clave pública, no confía en el cliente. Además
+  de las órdenes, lista las pruebas gratuitas activadas (RIF, ejercicio, usuario, correo,
+  entidad y fecha).
 - Telegram usa `POST https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage` con
   `TELEGRAM_ADMIN_CHAT_ID`. El mensaje incluye entidad, RIF, plan, método, banco,
   referencia, fecha, USD, tasa, Bs. y el enlace al panel. Si faltan las variables, la orden
@@ -548,7 +557,7 @@ ocho diapositivas 1080 × 1350, texto para Instagram y ZIP de descarga.
 ```powershell
 cd C:\Users\aleja\Desktop\REA\reme
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-reme.mjs        # 153 pruebas
-& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-licencias.mjs  # 14 pruebas
+& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-licencias.mjs  # 17 pruebas
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-landing.mjs    # 11 pruebas
 ```
 
@@ -569,11 +578,12 @@ cd C:\Users\aleja\Desktop\REA\reme
 - **Tasa BCV**: el servicio `/api/tasa-bcv` consulta la fuente oficial con timeout, responde
   con CORS y cachea; la app guarda la última tasa, muestra el precio de USD 40 en bolívares y
   permite una tasa manual solo al administrador o master.
-- **Backend de órdenes (14 pruebas aparte, `auditar-licencias.mjs`)**: esquema `license_orders`
-  y `entitlements`, orden anual y pack de 3 años, tasa y monto congelados, Telegram con
-  enlace al panel, comprobante duplicado, aprobación con credencial maestra, activación de 1
-  o 3 ejercicios, consulta de entitlements, rechazo con motivo, maestro falso rechazado y
-  existencia del panel `/master/licencias`.
+- **Backend de órdenes (17 pruebas aparte, `auditar-licencias.mjs`)**: esquema
+  `license_orders`, `entitlements` y `trial_grants`, orden anual y pack de 3 años desde
+  cualquier año, tasa y monto congelados, Telegram con enlace al panel, comprobante
+  duplicado, aprobación con credencial maestra, activación de 1 o 3 ejercicios, consulta de
+  entitlements, prueba gratuita única por usuario/RIF, listado de pruebas, rechazo con motivo,
+  maestro falso rechazado y existencia del panel `/master/licencias`.
 - **ESF comparativo**: totalización de activos (TOTAL ACTIVOS) en el ajustado y en el
   histórico, después de los activos no corrientes.
 - Arranque real del script en un contexto aislado con DOM mínimo.
@@ -675,7 +685,7 @@ reme/
 ├─ master.html                    ← panel Master de licencias (/master/licencias)
 ├─ package.json                   ← dependencia @libsql/client y scripts del backend
 ├─ .env.example                   ← variables de Turso, Telegram y bancos
-├─ migraciones/001-licencias.sql  ← tablas license_orders y entitlements
+├─ migraciones/001-licencias.sql  ← tablas license_orders, entitlements y trial_grants
 ├─ api/tasa-bcv.mjs               ← servicio de tasa BCV (Vercel, con caché y CORS)
 ├─ api/licencias/[...path].mjs    ← API de configuración, órdenes y panel admin
 ├─ api/_lib/                      ← libSQL, reglas de órdenes, auth maestra, Telegram y tasa
@@ -709,7 +719,7 @@ reme/
 │  └─ plantilla.html
 ├─ marca/                         ← logo financiero, icono y perfil de Instagram
 ├─ auditoria/auditar-reme.mjs     ← 153 pruebas del sistema
-├─ auditoria/auditar-licencias.mjs ← 14 pruebas del backend de órdenes
+├─ auditoria/auditar-licencias.mjs ← 17 pruebas del backend de órdenes
 ├─ auditoria/auditar-landing.mjs  ← 11 pruebas de la landing
 ├─ pruebas/                       ← formato de recolección, histórico y ajustado objetivo, XLS del BCV y capturas
 ├─ salida/                        ← XLSX, PDF y Word de ejemplo

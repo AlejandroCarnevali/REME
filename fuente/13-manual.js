@@ -87,13 +87,15 @@ function vistaManual(estado, m){
     'navegador: el acceso protege la interfaz local, no sustituye un servidor de autenticación ni cifra el almacenamiento del equipo.</p>' +
     '<h4>Licencias y pago</h4>' +
     '<p>Cada <b>entidad/RIF</b> y <b>ejercicio de presentación</b> requiere una licencia de <b>USD 40</b>, o una ' +
-    '<b>pack de USD 90 por 3 ejercicios consecutivos</b> del mismo RIF. En el pago en línea el pack arranca en el ejercicio de presentación ' +
-    '(2024 cubre 2024–2026); el código manual firmado puede fijar tres años consecutivos. La licencia incluye el RIF y los años exactos; no ' +
-    'sirve para otro RIF ni para presentar un ejercicio fuera del bloque. Cada año incluye su comparativo inmediato. ' +
+    '<b>pack de USD 90 por 3 ejercicios consecutivos</b> del mismo RIF. El cliente elige el año de inicio que necesite: el pack cubre ' +
+    'tres ejercicios consecutivos desde ese año (por ejemplo 2022–2024), no está limitado al ejercicio de presentación. También hay una ' +
+    '<b>prueba gratuita de 1 año</b> para todos los usuarios, una sola vez por usuario y RIF, que cubre un ejercicio y su comparativo. ' +
+    'La licencia incluye el RIF y los años exactos; no sirve para otro RIF ni para presentar un ejercicio fuera del bloque. Cada año incluye su comparativo inmediato. ' +
     'Sin licencia se pueden descargar la plantilla, cargarla y <b>ver</b> el ajuste, los estados y las notas; quedan ' +
     'bloqueadas la impresión y las descargas del resultado. El pago en línea pide RIF, plan, método, banco emisor, últimos 6 dígitos de la ' +
     'referencia y fecha; la orden queda en verificación y se consulta cada 10 segundos. El master recibe la alerta de Telegram y aprueba o ' +
-    'rechaza desde <b>/master/licencias</b>; al aprobar, la licencia se activa sin recargar. La tasa BCV USD/VES y el monto en Bs. quedan ' +
+    'rechaza desde <b>/master/licencias</b>; al aprobar, la licencia se activa sin recargar. La <b>prueba gratuita</b> de 1 año se activa ' +
+    'de inmediato, sin pago ni aprobación. La tasa BCV USD/VES y el monto en Bs. quedan ' +
     'congelados en la orden. El código manual firmado (ECDSA P-256) sigue disponible en el acordeón de soporte. La tasa BCV se consulta al ' +
     'abrir el sistema en el servicio de REME, se guarda para usar sin conexión y el administrador puede cargar una tasa manual de respaldo. ' +
     'Es una protección offline: impide falsificar licencias sin la clave privada, pero un usuario técnico que modifique el HTML podría alterar ' +

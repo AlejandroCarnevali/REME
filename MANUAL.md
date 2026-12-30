@@ -6,7 +6,7 @@ Flujo de tres fases · formularios de trabajo · verificación de resultados
 | Dato | Valor |
 |---|---|
 | Producto | REME (`reme.html`) |
-| Versión del motor | 1.13.0 |
+| Versión del motor | 1.14.0 |
 | Autor | Alejandro Carnevali |
 | Marco | VEN-NIF PYME; NIIF para las PYMES (versión 2015); BA VEN-NIF vigentes; Sección 31 «Hiperinflación»; NIC 29 como referencia de reexpresión; NISR 4410 para el informe de preparación |
 | Alcance | Reexpresión de estados financieros, REME, comparativos, notas y alertas |
@@ -131,22 +131,26 @@ seguridad recomendada antes de cualquier cambio grande.
 ### 2.5 Licencias y pago
 
 Cada **entidad/RIF** y **ejercicio de presentación** necesita una licencia de **USD 40**, o se
-puede comprar un **pack de USD 90 para 3 ejercicios consecutivos** del mismo RIF. En el pago
-en línea el pack arranca en el ejercicio de presentación (2024 cubre 2024–2026); el código
-manual firmado puede fijar tres años consecutivos como 2022–2024. La licencia queda atada al
-RIF y a los años exactos: no sirve para otro RIF ni para un ejercicio fuera del bloque. Cada
-año incluye su comparativo inmediato. Sin licencia se pueden descargar la plantilla, cargarla
-y **ver** el ajuste, los estados y las notas; quedan bloqueadas la **impresión y las descargas
-del resultado** (Libro XLSX, Ajustados XLSX, Word, flujo y exportaciones de cartera). La
-plantilla y el respaldo JSON siguen disponibles.
+puede comprar un **pack de USD 90 para 3 ejercicios consecutivos** del mismo RIF. El cliente
+elige el año de inicio que necesite; no está limitado al ejercicio de presentación. El pack
+cubre tres años consecutivos desde ese año (por ejemplo 2022–2024). También hay una
+**prueba gratuita de 1 año** para todos los usuarios: cubre un ejercicio y su comparativo
+inmediato, se activa sin pago ni aprobación y es una sola vez por usuario y RIF. La licencia
+queda atada al RIF y a los años exactos: no sirve para otro RIF ni para un ejercicio fuera del
+bloque. Cada año incluye su comparativo inmediato. Sin licencia se pueden descargar la
+plantilla, cargarla y **ver** el ajuste, los estados y las notas; quedan bloqueadas la
+**impresión y las descargas del resultado** (Libro XLSX, Ajustados XLSX, Word, flujo y
+exportaciones de cartera). La plantilla y el respaldo JSON siguen disponibles.
 
-**Pago en línea.** En **Licencias** el cliente valida el RIF, elige una de las dos tarjetas,
-copia los datos de Pago Móvil o Transferencia (banco, teléfono/cuenta, cédula/RIF y monto
-exacto en Bs.), y reporta método, banco emisor, últimos 6 dígitos de la referencia y fecha de
-pago. La orden queda en **verificación**; la pantalla consulta el estado cada 10 segundos y el
-master recibe una alerta de Telegram con el enlace al panel. Al aprobar, la licencia se activa
-sin recargar. Si se rechaza, el motivo se muestra al cliente y puede corregir y reenviar. La
-tasa BCV y el monto en Bs. quedan congelados en la orden. El panel Master está en
+**Pago en línea y prueba.** En **Licencias** el cliente valida el RIF, elige una de las tres
+tarjetas (ejercicio único, pack de 3 años o prueba gratuita), copia los datos de Pago Móvil o
+Transferencia (banco, teléfono/cuenta, cédula/RIF y monto exacto en Bs.), y reporta método,
+banco emisor, últimos 6 dígitos de la referencia y fecha de pago. La orden queda en
+**verificación**; la pantalla consulta el estado cada 10 segundos y el master recibe una
+alerta de Telegram con el enlace al panel. Al aprobar, la licencia se activa sin recargar.
+Si se rechaza, el motivo se muestra al cliente y puede corregir y reenviar. La tasa BCV y el
+monto en Bs. quedan congelados en la orden. La **prueba gratuita** de 1 año se activa de
+inmediato y no requiere pago; se controla una vez por usuario y RIF. El panel Master está en
 `/master/licencias` y se protege con la credencial maestra firmada.
 
 El **pago manual con código firmado** se conserva dentro de **¿Tienes un código manual de

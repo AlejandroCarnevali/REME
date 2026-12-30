@@ -9,6 +9,7 @@ var LIC_ORDEN_CONFIG = null;
 var LIC_ORDEN_ACTIVA = null;
 var LIC_ORDEN_ENTITLEMENTS = [];
 var LIC_ORDEN_PLAN = 'single_year';
+var LIC_ORDEN_ANIO = 0;
 var LIC_ORDEN_TIMER = null;
 var LIC_ORDEN_INICIADO = false;
 var LIC_ORDEN_EN_CURSO = false;
@@ -49,8 +50,15 @@ function tasaOrdenActual(){
   }
   return null;
 }
+function anioOrdenActual(){
+  const activo = Number(licenciaAnioEntidad(ESTADO)) || 0;
+  const elegido = Number(LIC_ORDEN_ANIO) || 0;
+  const anio = elegido >= 2000 && elegido <= 2100 ? elegido : activo;
+  return anio >= 2000 && anio <= 2100 ? anio : 0;
+}
 function planOrdenActual(){
-  const anio = licenciaAnioEntidad(ESTADO);
+  const anio = anioOrdenActual();
+  if (LIC_ORDEN_PLAN === 'trial') return { id:'trial', usd:0, anios:[anio], label:'Prueba gratuita de 1 año' };
   if (LIC_ORDEN_PLAN === 'three_years') return { id:'three_years', usd:90, anios:[anio, anio + 1, anio + 2], label:'Pack 3 ejercicios consecutivos' };
   return { id:'single_year', usd:40, anios:[anio], label:'Ejercicio ' + (anio || '—') };
 }
@@ -99,6 +107,9 @@ function ordenCargarEntitlementsCache(){
 function ordenGuardarEntitlements(){
   try { localStorage.setItem(LIC_ORDEN_ENT_CLAVE, JSON.stringify(LIC_ORDEN_ENTITLEMENTS.slice(0, 300))); } catch (e) {}
 }
+function ordenPuedeRenderizar(){
+  return !(typeof sesionActiva === 'function' && !sesionActiva());
+}
 function ordenCargarConfig(){
   return apiLicencias('/config').then(function(d){
     LIC_ORDEN_CONFIG = d;
@@ -107,10 +118,10 @@ function ordenCargarConfig(){
       TASA_BCV = { valor:d.tasa.valor, fecha:d.tasa.fecha || '', fuente:d.tasa.fuente || 'BCV', actualizado:d.tasa.actualizado || new Date().toISOString() };
       if (typeof tasaBcvGuardar === 'function') tasaBcvGuardar();
     }
-    try { if (typeof render === 'function') render(); } catch (e2) {}
+    try { if (ordenPuedeRenderizar() && typeof render === 'function') render(); } catch (e2) {}
   }).catch(function(error){
     LIC_ORDEN_ERROR_CONFIG = error && error.message ? error.message : 'No se pudo cargar la configuración de pago.';
-    try { if (typeof render === 'function') render(); } catch (e2) {}
+    try { if (ordenPuedeRenderizar() && typeof render === 'function') render(); } catch (e2) {}
   });
 }
 function ordenCargarEntitlements(){
@@ -120,7 +131,7 @@ function ordenCargarEntitlements(){
     const nuevos = Array.isArray(d.entitlements) ? d.entitlements : [];
     LIC_ORDEN_ENTITLEMENTS = LIC_ORDEN_ENTITLEMENTS.filter(function(x){ return x.rif !== rif; }).concat(nuevos);
     ordenGuardarEntitlements();
-    try { if (typeof render === 'function') render(); } catch (e) {}
+    try { if (ordenPuedeRenderizar() && typeof render === 'function') render(); } catch (e) {}
   }).catch(function(){});
 }
 function remotoActivo(estado){
@@ -136,7 +147,7 @@ function remotoActivo(estado){
       }).map(function(x){ return Number(x.fiscal_year); }).sort(function(a, b){ return a - b; });
       return {
         tipo:'REMOTA', remota:true, rif:rif, anio:anio, anios:anios.length ? anios : [anio],
-        order_id:e.order_id, plan_type:e.plan_type, montoUSD:e.plan_type === 'three_years' ? 90 : 40,
+        order_id:e.order_id, plan_type:e.plan_type, montoUSD:e.plan_type === 'trial' ? 0 : (e.plan_type === 'three_years' ? 90 : 40),
         emitida:e.activated_at || e.created_at || ''
       };
     }
@@ -168,7 +179,7 @@ function ordenAplicarEstado(d){
     LICENCIA_AVISO = 'Pago rechazado: ' + (d.order.rejection_reason || 'el master no confirmó el comprobante.');
     LICENCIA_AVISO_TIPO = 'error';
   }
-  try { if (typeof render === 'function') render(); } catch (e) {}
+  try { if (ordenPuedeRenderizar() && typeof render === 'function') render(); } catch (e) {}
 }
 function ordenDetenerPoll(){
   if (LIC_ORDEN_TIMER){ clearInterval(LIC_ORDEN_TIMER); LIC_ORDEN_TIMER = null; }
@@ -213,7 +224,7 @@ function ordenEnviarReporte(){
   const u = (typeof accesoActual === 'function') ? accesoActual() : null;
   const emp = (ESTADO && ESTADO.empresa) || {};
   const rif = rifOrden(emp.rif);
-  const anio = licenciaAnioEntidad(ESTADO);
+  const anio = anioOrdenActual();
   if (!rif){ LICENCIA_AVISO = 'Cargue primero el RIF de la entidad en Entidad y período.'; LICENCIA_AVISO_TIPO = 'error'; render(); return Promise.resolve(); }
   if (!anio){ LICENCIA_AVISO = 'Cargue al menos un ejercicio antes de reportar el pago.'; LICENCIA_AVISO_TIPO = 'error'; render(); return Promise.resolve(); }
   const metodo = (typeof accesoValor === 'function' ? accesoValor('ord-metodo') : 'pago_movil') || 'pago_movil';
@@ -242,6 +253,48 @@ function ordenEnviarReporte(){
   }).catch(function(error){
     LIC_ORDEN_EN_CURSO = false;
     LICENCIA_AVISO = error && error.message ? error.message : 'No se pudo reportar el pago.';
+    LICENCIA_AVISO_TIPO = 'error';
+    render();
+  });
+}
+function ordenSolicitarPrueba(){
+  if (LIC_ORDEN_EN_CURSO) return Promise.resolve();
+  const u = (typeof accesoActual === 'function') ? accesoActual() : null;
+  const emp = (ESTADO && ESTADO.empresa) || {};
+  const rif = rifOrden(emp.rif);
+  const anio = anioOrdenActual();
+  if (!rif || !anio) {
+    LICENCIA_AVISO = 'Cargue el RIF y al menos un ejercicio antes de activar la prueba gratuita.';
+    LICENCIA_AVISO_TIPO = 'error';
+    render();
+    return Promise.resolve();
+  }
+  if (!u) {
+    LICENCIA_AVISO = 'Inicie sesión para activar la prueba gratuita de 1 año.';
+    LICENCIA_AVISO_TIPO = 'error';
+    render();
+    return Promise.resolve();
+  }
+  LIC_ORDEN_EN_CURSO = true;
+  LICENCIA_AVISO = '';
+  return apiLicencias('/prueba', {
+    method:'POST',
+    body:{
+      rif, fiscal_year:anio, entity_name:emp.nombre || '',
+      user_id:u.id || null, user_name:(typeof accesoNombreCompleto === 'function') ? accesoNombreCompleto(u) : '',
+      user_email:u.usuario || ''
+    }
+  }).then(function(){
+    LIC_ORDEN_EN_CURSO = false;
+    LICENCIA_AVISO = 'Prueba gratuita de 1 año activada para el ejercicio ' + anio + '.';
+    LICENCIA_AVISO_TIPO = 'ok';
+    return ordenCargarEntitlements();
+  }).then(function(){
+    LIC_ORDEN_EN_CURSO = false;
+    render();
+  }).catch(function(error){
+    LIC_ORDEN_EN_CURSO = false;
+    LICENCIA_AVISO = error && error.message ? error.message : 'No se pudo activar la prueba gratuita.';
     LICENCIA_AVISO_TIPO = 'error';
     render();
   });
@@ -289,14 +342,20 @@ function ordenBancosHTML(plan, tasa){
 }
 function ordenTarjetaPlan(plan, tasa, seleccionado){
   const es3 = plan.id === 'three_years';
-  const monto = tasa ? montoBsOrden(plan.usd, tasa.valor) : 0;
+  const esPrueba = plan.id === 'trial';
+  const monto = tasa && plan.usd > 0 ? montoBsOrden(plan.usd, tasa.valor) : 0;
   const anios = es3 ? (plan.anios[0] + '–' + plan.anios[2]) : String(plan.anios[0] || '—');
+  const tag = esPrueba ? 'PRUEBA GRATUITA' : (es3 ? 'AHORRAS USD 30.00' : 'UN EJERCICIO');
+  const titulo = esPrueba ? '1 año de prueba' : (es3 ? 'Pack 3 ejercicios consecutivos' : 'Ejercicio ' + anios);
+  const detalle = esPrueba
+    ? 'Cubre el ejercicio ' + anios + ' y su comparativo inmediato. Una vez por usuario y RIF.'
+    : (es3 ? 'Cubre ' + anios + ' (3 consecutivos) y su comparativo inmediato.' : 'Cubre ' + anios + ' y el comparativo inmediato');
   return '<button type="button" class="ord-plan' + (seleccionado ? ' sel' : '') + '" data-accion="orden-plan" data-plan="' + plan.id + '">' +
-    '<span class="ord-plan-tag">' + (es3 ? 'AHORRAS USD 30.00' : 'UN EJERCICIO') + '</span>' +
-    '<strong>' + (es3 ? 'Pack 3 ejercicios consecutivos' : 'Ejercicio ' + escapar(anios)) + '</strong>' +
-    '<em>' + escapar(es3 ? 'Cubre ' + anios + ' (y su comparativo inmediato)' : 'Cubre ' + anios + ' y el comparativo inmediato') + '</em>' +
-    '<b>USD ' + Number(plan.usd).toFixed(2) + '</b>' +
-    (monto ? '<small>≈ Bs ' + fmt(monto) + ' a la tasa actual</small>' : '<small>Tasa BCV pendiente</small>') +
+    '<span class="ord-plan-tag">' + escapar(tag) + '</span>' +
+    '<strong>' + escapar(titulo) + '</strong>' +
+    '<em>' + escapar(detalle) + '</em>' +
+    '<b>' + (esPrueba ? 'GRATIS' : 'USD ' + Number(plan.usd).toFixed(2)) + '</b>' +
+    (esPrueba ? '<small>Sin pago · activación inmediata</small>' : (monto ? '<small>≈ Bs ' + fmt(monto) + ' a la tasa actual</small>' : '<small>Tasa BCV pendiente</small>')) +
     '</button>';
 }
 function ordenEstadoHTML(e){
@@ -340,7 +399,7 @@ function vistaOrdenPagoHTML(estado){
   const e = estado || ESTADO || {};
   const emp = e.empresa || {};
   const rif = rifOrden(emp.rif);
-  const anio = licenciaAnioEntidad(e);
+  const anio = anioOrdenActual();
   if (LIC_ORDEN_ACTIVA && (LIC_ORDEN_ACTIVA.status === 'pending_verification' || LIC_ORDEN_ACTIVA.status === 'approved' || LIC_ORDEN_ACTIVA.status === 'rejected')) {
     return ordenEstadoHTML(e);
   }
@@ -361,13 +420,27 @@ function vistaOrdenPagoHTML(estado){
   }
   const tasa = tasaOrdenActual();
   const plan = planOrdenActual();
-  const monto = tasa ? montoBsOrden(plan.usd, tasa.valor) : 0;
+  const monto = tasa && plan.usd > 0 ? montoBsOrden(plan.usd, tasa.valor) : 0;
   let h = '<div class="card"><header><h3>Pago de licencia</h3><div class="der">' + pill('RIF ' + rif, 'info') + '</div></header><div class="cuerpo">';
-  h += '<p class="ayuda">Elija el plan para el ejercicio de presentación <b>' + escapar(String(anio)) + '</b>. La tasa y el monto en Bs. quedan congelados al crear la orden.</p>';
+  h += '<p class="ayuda">Elija el plan y el ejercicio que necesita. No está limitado al ejercicio de presentación: puede comprar el pack de tres ejercicios consecutivos desde el año que indique.</p>';
+  h += '<div class="ord-anio-campo"><label for="ord-anio">' +
+    (plan.id === 'three_years' ? 'Primer ejercicio del pack (3 consecutivos)' : 'Ejercicio') + '</label>' +
+    '<input id="ord-anio" class="inp" type="number" min="2000" max="2100" step="1" value="' + escapar(String(anio)) + '" data-k="ord-anio" data-accion="orden-anio">' +
+    '<button class="btn mini" type="button" data-accion="orden-aplicar-anio">Aplicar año</button>' +
+    (plan.id === 'three_years' ? '<small>El pack cubre ' + escapar(plan.anios[0] + '–' + plan.anios[2]) + '.</small>' : '') +
+    '</div>';
   h += '<div class="ord-planes">' +
     ordenTarjetaPlan({ id:'single_year', usd:40, anios:[anio], label:'Ejercicio' }, tasa, LIC_ORDEN_PLAN === 'single_year') +
     ordenTarjetaPlan({ id:'three_years', usd:90, anios:[anio, anio + 1, anio + 2], label:'Pack 3 ejercicios' }, tasa, LIC_ORDEN_PLAN === 'three_years') +
+    ordenTarjetaPlan({ id:'trial', usd:0, anios:[anio], label:'Prueba gratuita' }, tasa, LIC_ORDEN_PLAN === 'trial') +
     '</div>';
+  if (plan.id === 'trial') {
+    h += '<div class="nota ok"><b>Prueba gratuita de 1 año.</b> Cubre el ejercicio ' + escapar(String(anio)) + ' y su comparativo inmediato. Es una sola vez por usuario y RIF, no requiere pago y se activa de inmediato.</div>' +
+      '<p><button class="btn primario" type="button" data-accion="orden-prueba">Activar mi año de prueba</button></p>' +
+      '<p class="ayuda">Si esta cuenta o este RIF ya usaron la prueba gratuita, el sistema lo indicará y podrá comprar una licencia.</p>';
+    h += '</div></div>';
+    return h;
+  }
   if (tasa) {
     h += '<div class="ord-tasa"><span>1 USD = Bs ' + fmt(Number(tasa.valor)) + '</span><small>BCV · ' + escapar(fechaBonita(tasa.fecha)) + (tasa.fuente ? ' · ' + escapar(tasa.fuente) : '') + '</small></div>';
     h += '<p><b>Total a pagar: USD ' + Number(plan.usd).toFixed(2) + ' = Bs ' + fmt(monto) + '</b></p>';
@@ -390,10 +463,26 @@ function vistaOrdenPagoHTML(estado){
 function accionOrdenLicencia(nombre, el){
   if (nombre === 'orden-plan') {
     const p = el ? el.getAttribute('data-plan') : 'single_year';
-    LIC_ORDEN_PLAN = p === 'three_years' ? 'three_years' : 'single_year';
+    LIC_ORDEN_PLAN = (p === 'three_years' || p === 'trial') ? p : 'single_year';
     render();
     return true;
   }
+  if (nombre === 'orden-anio') {
+    const n = Number(el ? el.value : 0);
+    if (n >= 2000 && n <= 2100) LIC_ORDEN_ANIO = n;
+    render();
+    return true;
+  }
+  if (nombre === 'orden-aplicar-anio') {
+    const campo = (typeof document !== 'undefined') ? document.getElementById('ord-anio') : null;
+    const n = Number(campo ? campo.value : 0);
+    if (n >= 2000 && n <= 2100) {
+      LIC_ORDEN_ANIO = n;
+      render();
+    }
+    return true;
+  }
+  if (nombre === 'orden-prueba') { ordenSolicitarPrueba(); return true; }
   if (nombre === 'orden-recargar-config') { ordenCargarConfig(); return true; }
   if (nombre === 'orden-copiar') {
     ordenCopiar(el ? el.getAttribute('data-texto') : '');
@@ -403,7 +492,10 @@ function accionOrdenLicencia(nombre, el){
   if (nombre === 'orden-refrescar') { ordenConsultarActiva(); return true; }
   if (nombre === 'orden-corregir') {
     const o = LIC_ORDEN_ACTIVA;
-    if (o) LIC_ORDEN_PLAN = o.plan_type === 'three_years' ? 'three_years' : 'single_year';
+    if (o) {
+      LIC_ORDEN_PLAN = o.plan_type === 'three_years' ? 'three_years' : 'single_year';
+      LIC_ORDEN_ANIO = Number(o.fiscal_year_start) || 0;
+    }
     LIC_ORDEN_ACTIVA = null;
     ordenGuardarActiva();
     LICENCIA_AVISO = '';
@@ -414,6 +506,7 @@ function accionOrdenLicencia(nombre, el){
     LIC_ORDEN_ACTIVA = null;
     ordenGuardarActiva();
     LIC_ORDEN_PLAN = 'single_year';
+    LIC_ORDEN_ANIO = 0;
     LICENCIA_AVISO = '';
     render();
     return true;

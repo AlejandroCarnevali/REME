@@ -361,10 +361,14 @@ function vistaLicencias(estado, m){
       '. No paga licencias y su sesión se conserva abierta en este equipo.</p>';
   } else if (activa){
     if (activa.remota){
-      h += '<p><b>Licencia activa por orden aprobada · ejercicios ' + escapar((activa.anios || [activa.anio]).join(', ')) +
+      const esPrueba = activa.plan_type === 'trial';
+      h += '<p><b>' + (esPrueba
+        ? 'Prueba gratuita de 1 año · ejercicio ' + escapar(String(activa.anio))
+        : 'Licencia activa por orden aprobada · ejercicios ' + escapar((activa.anios || [activa.anio]).join(', '))) +
         ' · RIF ' + escapar(activa.rif) + '</b> habilitada.</p>' +
-        '<p class="ayuda">El pago de la orden ' + escapar(activa.order_id || '') + ' fue verificado. ' +
-        'La descarga, impresión y exportación de este ejercicio quedan habilitadas.</p>';
+        '<p class="ayuda">' + (esPrueba
+          ? 'La prueba gratuita de 1 año ya está activa para este RIF y ejercicio. La descarga, impresión y exportación quedan habilitadas.'
+          : 'El pago de la orden ' + escapar(activa.order_id || '') + ' fue verificado. La descarga, impresión y exportación de este ejercicio quedan habilitadas.') + '</p>';
     } else {
       const esSuscripcion = activa.tipo === 'SUSCRIPCION';
       h += '<p><b>' + (esSuscripcion
@@ -413,6 +417,17 @@ function vistaLicencias(estado, m){
     h += '</tbody></table></div>';
   }
   h += '</div></div>';
+
+  if (typeof LIC_ORDEN_ENTITLEMENTS !== 'undefined' && LIC_ORDEN_ENTITLEMENTS.length){
+    h += '<div class="card"><header><h3>Derechos en línea</h3><div class="der">' + pill(String(LIC_ORDEN_ENTITLEMENTS.length), 'info') + '</div></header><div class="cuerpo sin"><div class="envoltura-tabla"><table class="tbl compacta"><thead><tr><th>RIF</th><th>Ejercicio</th><th>Plan</th><th>Origen</th><th>Estado</th></tr></thead><tbody>';
+    LIC_ORDEN_ENTITLEMENTS.slice().sort(function(a, b){ return Number(b.fiscal_year) - Number(a.fiscal_year); }).forEach(function(x){
+      const esPrueba = x.plan_type === 'trial';
+      h += '<tr><td class="mono">' + escapar(x.rif) + '</td><td>' + escapar(String(x.fiscal_year)) + '</td>' +
+        '<td>' + (esPrueba ? 'Prueba gratuita 1 año' : (x.plan_type === 'three_years' ? 'Pack 3 ejercicios' : 'Ejercicio único')) + '</td>' +
+        '<td>' + (esPrueba ? 'Prueba' : 'Pago aprobado') + '</td><td>' + pill('Activo', 'ok') + '</td></tr>';
+    });
+    h += '</tbody></table></div></div></div>';
+  }
 
   if (admin && !master){
     h += '<div class="card"><header><h3>Credencial de maestro</h3><div class="der">' + pill('Solo el autor', 'oro') + '</div></header><div class="cuerpo">';

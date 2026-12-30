@@ -55,6 +55,20 @@ CREATE TABLE IF NOT EXISTS entitlements (
 );
 CREATE INDEX IF NOT EXISTS idx_entitlements_rif_year ON entitlements(rif, fiscal_year, status);
 CREATE INDEX IF NOT EXISTS idx_entitlements_order    ON entitlements(order_id);
+CREATE TABLE IF NOT EXISTS trial_grants (
+  id                   INTEGER PRIMARY KEY,
+  user_key             TEXT    NOT NULL UNIQUE,
+  user_id              TEXT,
+  user_name            TEXT    NOT NULL DEFAULT '',
+  user_email           TEXT    NOT NULL DEFAULT '',
+  entity_name          TEXT    NOT NULL DEFAULT '',
+  rif                  TEXT    NOT NULL UNIQUE,
+  fiscal_year          INTEGER NOT NULL,
+  status               TEXT    NOT NULL CHECK (status IN ('active','revoked')) DEFAULT 'active',
+  includes_comparative INTEGER NOT NULL DEFAULT 1,
+  created_at           TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_trial_grants_rif ON trial_grants(rif, status);
 `;
 
 function urlLocal(destino) {

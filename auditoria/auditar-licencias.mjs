@@ -86,9 +86,9 @@ let orden1 = null;
 let orden3 = null;
 let ordenRechazo = null;
 
-await prueba('La migración crea license_orders y entitlements con la restricción única', async () => {
-  const r = await db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('license_orders','entitlements') ORDER BY name");
-  igual(r.rows.map((x) => x.name).join(','), 'entitlements,license_orders', 'Tablas');
+await prueba('La migración crea license_orders, entitlements y trial_grants', async () => {
+  const r = await db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('license_orders','entitlements','trial_grants') ORDER BY name");
+  igual(r.rows.map((x) => x.name).join(','), 'entitlements,license_orders,trial_grants', 'Tablas');
   const idx = await db.execute("PRAGMA index_list('license_orders')");
   afirmar(idx.rows.some((x) => String(x.unique) === '1'), 'Debe existir un índice único');
 });
@@ -98,6 +98,7 @@ await prueba('La configuración devuelve planes, banco de Pago Móvil, transfere
   igual(r.status, 200, 'HTTP');
   afirmar(r.datos.planes.some((p) => p.id === 'single_year' && p.amountUSD === 40), 'Plan anual');
   afirmar(r.datos.planes.some((p) => p.id === 'three_years' && p.amountUSD === 90), 'Plan de 3 años');
+  afirmar(r.datos.prueba && r.datos.prueba.amountUSD === 0 && r.datos.prueba.years === 1, 'Prueba gratuita de 1 año');
   igual(r.datos.bancos.pago_movil.banco, 'Banco de Venezuela', 'Banco Pago Móvil');
   igual(r.datos.bancos.transferencia.cuenta, '0134-0000-00-0000000000', 'Cuenta transferencia');
   igual(r.datos.tasa.valor, 950.65, 'Tasa BCV');
@@ -189,6 +190,57 @@ await prueba('Aprobar activa el ejercicio único y los 3 ejercicios', async () =
   afirmar(r3.datos.entitlements.every((e) => e.status === 'active' && e.includes_comparative), 'Estado y comparativos');
 });
 
+await prueba('El pack de 3 ejercicios puede empezar en cualquier año (2022–2024)', async () => {
+  const r = await llamar('POST', '/api/licencias/ordenes', {
+    rif: 'J-22222222-2', plan_type: 'three_years', fiscal_year_start: 2022,
+    payment_method: 'transferencia', source_bank: 'Mercantil', reference_last6: '554433',
+    payment_date: '2026-12-30'
+  });
+  igual(r.status, 201, 'Creación');
+  igual(r.datos.order.fiscal_year_start, 2022, 'Inicio elegido');
+  igual(r.datos.order.fiscal_year_end, 2024, 'Fin calculado');
+  const a = await llamar('POST', '/api/licencias/admin/orders/' + r.datos.order.id + '/approve', {}, { Authorization: 'Bearer ' + master });
+  igual(a.status, 200, 'Aprobación');
+  igual(a.datos.entitlements.map((e) => e.fiscal_year).join(','), '2022,2023,2024', 'Años del pack elegido');
+});
+
+await prueba('La prueba gratuita de 1 año se activa una sola vez por usuario y RIF', async () => {
+  const r = await llamar('POST', '/api/licencias/prueba', {
+    rif: 'J-11111111-1', fiscal_year: 2023, user_id: 'u-prueba', user_email: 'Prueba@Empresa.com',
+    user_name: 'Usuario Prueba', entity_name: 'Empresa Prueba'
+  });
+  igual(r.status, 201, 'Activación de prueba');
+  afirmar(r.datos.prueba && r.datos.prueba.rif === 'J111111111', 'RIF de la prueba');
+  igual(r.datos.entitlements[0].plan_type, 'trial', 'Plan de prueba');
+  igual(r.datos.entitlements[0].fiscal_year, 2023, 'Año de prueba');
+  const e = await llamar('GET', '/api/licencias/entitlements?rif=' + encodeURIComponent('J-11111111-1') + '&anio=2023');
+  igual(e.status, 200, 'Consulta');
+  afirmar(e.datos.entitlements.some((x) => x.plan_type === 'trial' && x.fiscal_year === 2023), 'Derecho de prueba visible');
+  const mismoUsuario = await llamar('POST', '/api/licencias/prueba', {
+    rif: 'J-33333333-3', fiscal_year: 2023, user_email: 'prueba@empresa.com'
+  });
+  igual(mismoUsuario.status, 409, 'Mismo usuario, otro RIF');
+  igual(mismoUsuario.datos.codigo, 'PRUEBA_USADA', 'Código de prueba usada');
+  const otroUsuario = await llamar('POST', '/api/licencias/prueba', {
+    rif: 'J-11111111-1', fiscal_year: 2024, user_email: 'otro@empresa.com'
+  });
+  igual(otroUsuario.status, 409, 'Otro usuario, mismo RIF');
+  const otroAnio = await llamar('POST', '/api/licencias/prueba', {
+    rif: 'J-11111111-1', fiscal_year: 2024, user_email: 'prueba@empresa.com'
+  });
+  igual(otroAnio.status, 409, 'Mismo usuario y RIF, otro año');
+});
+
+await prueba('El master puede listar las pruebas gratuitas y solo con credencial', async () => {
+  const sin = await llamar('GET', '/api/licencias/admin/trials');
+  igual(sin.status, 401, 'Sin credencial');
+  const r = await llamar('GET', '/api/licencias/admin/trials', undefined, { Authorization: 'Bearer ' + master });
+  igual(r.status, 200, 'Con credencial');
+  afirmar(r.datos.trials.length === 1, 'Una prueba listada');
+  igual(r.datos.trials[0].fiscal_year, 2023, 'Año listado');
+  igual(r.datos.trials[0].rif, 'J111111111', 'RIF listado');
+});
+
 await prueba('Los derechos activos se consultan por RIF y año', async () => {
   const r = await llamar('GET', '/api/licencias/entitlements?rif=' + encodeURIComponent(RIF) + '&anio=2025');
   igual(r.status, 200, 'HTTP');
@@ -238,6 +290,7 @@ await prueba('El panel master y la ruta /master/licencias están publicados', ()
   afirmar(panel.includes('Aprobar y Activar'), 'Botón Aprobar y Activar');
   afirmar(panel.includes('Rechazar'), 'Botón Rechazar');
   afirmar(panel.includes('/admin/orders'), 'Consumo de la API master');
+  afirmar(panel.includes('/admin/trials'), 'Listado de pruebas gratuitas en el panel');
   afirmar(panel.includes('/master/licencias'), 'Ruta del panel');
   const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
   afirmar(vercel.rewrites.some((r) => r.source === '/master/licencias' && r.destination === '/master.html'), 'Rewrite de /master/licencias');

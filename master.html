@@ -53,6 +53,10 @@ button,input,textarea{font:inherit}.oculto{display:none!important}
       </div></div>
       <div class="cuerpo"><div id="orders"></div></div>
     </div>
+    <div class="card">
+      <div class="card-cab"><h3>Pruebas gratuitas de 1 año</h3><button class="btn mini" id="btn-pruebas" type="button">Actualizar</button></div>
+      <div class="cuerpo"><div id="trials"></div></div>
+    </div>
   </div>
 </main>
 <div id="modal-bg" class="modal-bg oculto">
@@ -71,6 +75,7 @@ button,input,textarea{font:inherit}.oculto{display:none!important}
   let token = leerTokenInicial();
   let filtro = 'pending_verification';
   let orders = [];
+  let trials = [];
   let ordenDestacada = new URLSearchParams(location.search).get('order') || '';
   let ordenRechazar = null;
   let temporizador = null;
@@ -166,6 +171,25 @@ button,input,textarea{font:inherit}.oculto{display:none!important}
     const destino = ordenDestacada && orders.find(function(o){ return o.id === ordenDestacada; });
     if (destino){ const el = cont.querySelector('[data-orden="' + CSS.escape(ordenDestacada) + '"]'); if (el) el.scrollIntoView({block:'center'}); }
   }
+  function pintarPruebas(){
+    const cont = $('trials');
+    if (!trials.length){ cont.innerHTML = '<div class="vacio">Todavía no hay pruebas gratuitas activadas.</div>'; return; }
+    const filas = trials.map(function(t){
+      return '<tr><td class="mono">' + esc(t.rif) + '</td><td>' + esc(t.fiscal_year) + '</td>' +
+        '<td>' + esc(t.user_name || '—') + '</td><td>' + esc(t.user_email || '—') + '</td>' +
+        '<td>' + esc(t.entity_name || '—') + '</td><td>' + esc(fecha(t.created_at)) + '</td></tr>';
+    }).join('');
+    cont.innerHTML = '<div class="envoltura-tabla"><table class="tbl compacta" style="width:100%;border-collapse:collapse;font-size:12px">' +
+      '<thead><tr><th>RIF</th><th>Ejercicio</th><th>Usuario</th><th>Correo</th><th>Entidad</th><th>Activada</th></tr></thead>' +
+      '<tbody>' + filas + '</tbody></table></div>';
+  }
+  async function cargarPruebas(){
+    try {
+      const datos = await api('/admin/trials');
+      trials = datos.trials || [];
+      pintarPruebas();
+    } catch (error) { /* el lista de órdenes ya muestra el estado de la sesión */ }
+  }
   async function cargar(){
     try {
       const datos = await api('/admin/orders' + (filtro ? '?status=' + encodeURIComponent(filtro) : ''));
@@ -173,6 +197,7 @@ button,input,textarea{font:inherit}.oculto{display:none!important}
       mostrarPanel();
       aviso('', '');
       pintar();
+      cargarPruebas();
       if (!temporizador) temporizador = setInterval(cargar, 15000);
     } catch (error) {
       if (error.status === 401){ guardarToken(''); mostrarLogin('La credencial maestra no es válida o expiró. Vuelva a ingresarla.'); return; }
@@ -218,6 +243,7 @@ button,input,textarea{font:inherit}.oculto{display:none!important}
   $('btn-entrar').addEventListener('click', entrar);
   $('token').addEventListener('keydown', function(e){ if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) entrar(); });
   $('btn-recargar').addEventListener('click', cargar);
+  $('btn-pruebas').addEventListener('click', cargarPruebas);
   $('btn-salir').addEventListener('click', function(){ guardarToken(''); mostrarLogin('Sesión del panel cerrada.'); });
   $('filtros').addEventListener('click', function(e){
     const b = e.target.closest('[data-status]'); if (!b) return;

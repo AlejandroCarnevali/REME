@@ -9,6 +9,7 @@ export const PLANES = {
 };
 export const METODOS = { pago_movil: 'Pago Móvil', transferencia: 'Transferencia' };
 export const ESTADOS = ['pending_verification', 'approved', 'rejected'];
+export const PRUEBA = { id: 'trial', amountUSD: 0, years: 1, label: 'Prueba gratuita de 1 año' };
 
 export class ErrorLicencia extends Error {
   constructor(mensaje, status = 400, codigo = null) {
@@ -71,7 +72,8 @@ export function configPublica(env = process.env) {
     })),
     bancos: configBancos(env),
     estados: ESTADOS,
-    moneda: 'USD'
+    moneda: 'USD',
+    prueba: { id: PRUEBA.id, label: PRUEBA.label, amountUSD: 0, years: 1 }
   };
 }
 
@@ -125,6 +127,37 @@ function mapearEntitlement(fila) {
     created_at: fila.created_at,
     activated_at: fila.activated_at || null,
     revoked_at: fila.revoked_at || null
+  };
+}
+function mapearPrueba(fila) {
+  if (!fila) return null;
+  return {
+    id: Number(fila.id),
+    user_key: fila.user_key,
+    user_id: fila.user_id || null,
+    user_name: fila.user_name || '',
+    user_email: fila.user_email || '',
+    entity_name: fila.entity_name || '',
+    rif: fila.rif,
+    fiscal_year: Number(fila.fiscal_year),
+    status: fila.status,
+    includes_comparative: Number(fila.includes_comparative) === 1,
+    created_at: fila.created_at
+  };
+}
+function entitlementDePrueba(fila) {
+  return {
+    id: 'trial-' + fila.id,
+    order_id: 'trial:' + fila.id,
+    user_id: fila.user_id || null,
+    rif: fila.rif,
+    fiscal_year: Number(fila.fiscal_year),
+    plan_type: 'trial',
+    status: fila.status,
+    includes_comparative: Number(fila.includes_comparative) === 1,
+    created_at: fila.created_at,
+    activated_at: fila.created_at,
+    revoked_at: null
   };
 }
 
@@ -240,7 +273,63 @@ export async function listarEntitlements(db, filtros = {}) {
   const r = anio === null
     ? await db.execute({ sql: "SELECT * FROM entitlements WHERE rif = ? AND status = 'active' ORDER BY fiscal_year, id", args: [rif] })
     : await db.execute({ sql: "SELECT * FROM entitlements WHERE rif = ? AND fiscal_year = ? AND status = 'active' ORDER BY id", args: [rif, anio] });
-  return r.rows.map(mapearEntitlement);
+  const t = anio === null
+    ? await db.execute({ sql: "SELECT * FROM trial_grants WHERE rif = ? AND status = 'active' ORDER BY fiscal_year, id", args: [rif] })
+    : await db.execute({ sql: "SELECT * FROM trial_grants WHERE rif = ? AND fiscal_year = ? AND status = 'active' ORDER BY id", args: [rif, anio] });
+  return r.rows.map(mapearEntitlement).concat(t.rows.map(entitlementDePrueba));
+}
+
+export async function crearPrueba(db, datos) {
+  datos = datos || {};
+  const rif = normalizarRif(datos.rif);
+  if (!rif) throw new ErrorLicencia('El RIF es obligatorio.');
+  if (rif.length < 3 || rif.length > 20) throw new ErrorLicencia('El RIF no tiene un formato válido.');
+  const anio = Number(datos.fiscal_year || datos.fiscal_year_start);
+  if (!Number.isInteger(anio) || anio < 2000 || anio > 2100) {
+    throw new ErrorLicencia('Indique el ejercicio fiscal de la prueba gratuita.');
+  }
+  const email = texto(datos.user_email, 160).toLowerCase();
+  const userId = texto(datos.user_id, 120);
+  const userKey = email || userId;
+  if (!userKey) {
+    throw new ErrorLicencia('Inicie sesión con su correo para activar la prueba gratuita de 1 año.', 401, 'SESION_REQUERIDA');
+  }
+  const existente = await db.execute({
+    sql: 'SELECT * FROM trial_grants WHERE user_key = ? OR rif = ? LIMIT 1',
+    args: [userKey, rif]
+  });
+  if (existente.rows[0]) {
+    const fila = existente.rows[0];
+    const motivo = fila.rif === rif
+      ? 'La prueba gratuita de 1 año ya fue utilizada para este RIF.'
+      : 'Esta cuenta ya utilizó su prueba gratuita de 1 año.';
+    throw new ErrorLicencia(motivo, 409, 'PRUEBA_USADA');
+  }
+  const ahora = new Date().toISOString();
+  try {
+    await db.execute({
+      sql: `INSERT INTO trial_grants
+        (user_key,user_id,user_name,user_email,entity_name,rif,fiscal_year,status,includes_comparative,created_at)
+        VALUES (?,?,?,?,?,?,?,'active',1,?)`,
+      args: [userKey, userId || null, texto(datos.user_name, 160), email, texto(datos.entity_name, 200), rif, anio, ahora]
+    });
+  } catch (error) {
+    if (esErrorUnico(error)) {
+      throw new ErrorLicencia('La prueba gratuita de 1 año ya fue utilizada para este usuario o RIF.', 409, 'PRUEBA_USADA');
+    }
+    throw error;
+  }
+  const r = await db.execute({ sql: 'SELECT * FROM trial_grants WHERE user_key = ?', args: [userKey] });
+  const prueba = mapearPrueba(r.rows[0] || null);
+  return { prueba, entitlements: [entitlementDePrueba(r.rows[0])] };
+}
+
+export async function listarPruebas(db, filtros = {}) {
+  const rif = normalizarRif(filtros.rif);
+  const r = rif
+    ? await db.execute({ sql: 'SELECT * FROM trial_grants WHERE rif = ? ORDER BY created_at DESC, id DESC', args: [rif] })
+    : await db.execute('SELECT * FROM trial_grants ORDER BY created_at DESC, id DESC');
+  return r.rows.map(mapearPrueba);
 }
 
 async function entitlementsDeOrden(db, orderId) {
