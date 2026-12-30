@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    { "source": "/master/licencias", "destination": "/master.html" },
+    { "source": "/master/licencias/", "destination": "/master.html" }
+  ],
+  "functions": {
+    "api/licencias/[...path].mjs": {
+      "maxDuration": 30
+    }
+  }
+}

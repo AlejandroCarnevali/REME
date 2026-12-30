@@ -1,0 +1,17 @@
+{
+  "name": "reme-licencias",
+  "version": "1.13.0",
+  "private": true,
+  "type": "module",
+  "description": "REME · licencias, órdenes de pago y panel master",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "licencias:audit": "node --no-warnings auditoria/auditar-licencias.mjs",
+    "licencias:local": "node --no-warnings herramientas/servidor-licencias.mjs"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0"
+  }
+}

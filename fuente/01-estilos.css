@@ -503,6 +503,18 @@ table.estados-informe td{padding:5px 7px}
 .acceso-btn{width:100%;justify-content:center;padding:10px 14px;margin-top:18px;font-size:13.5px}
 .acceso-pista{margin:16px 0 0;color:var(--muted);font-size:11.5px;line-height:1.55}
 .acceso-registro-atajo{margin-top:16px;padding-top:14px;border-top:1px solid var(--line2);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+.ord-planes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.ord-plan{border:1px solid var(--line);background:#fff;border-radius:12px;padding:14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:5px;color:var(--ink);font-family:inherit;transition:border-color .15s,box-shadow .15s}
+.ord-plan:hover{border-color:var(--brand2)}.ord-plan.sel{border-color:var(--brand);box-shadow:0 0 0 2px rgba(14,107,89,.14)}
+.ord-plan-tag{font-size:9.5px;font-weight:800;letter-spacing:.5px;color:var(--gold)}.ord-plan strong{font-size:14px}.ord-plan em{font-style:normal;font-size:11.5px;color:var(--muted);line-height:1.4}.ord-plan b{font-size:21px;color:var(--brand);margin-top:2px}.ord-plan small{font-size:11px;color:var(--muted)}
+.ord-tasa{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:8px 0;font-weight:700;color:var(--brand)}.ord-tasa small{font-weight:400;color:var(--muted)}
+.ord-sub{margin:18px 0 8px;font-size:13px;color:var(--brand)}
+.ord-bancos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ord-banco-card{border:1px solid var(--line);border-radius:11px;padding:12px;background:#fbf8ef}.ord-banco-card h4{margin:0 0 8px;font-size:12.5px;color:var(--brand)}
+.ord-dato{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding:5px 0;border-bottom:1px dashed var(--line2)}.ord-dato:last-child{border-bottom:0}.ord-dato span{grid-column:1 / -1;font-size:9.5px;text-transform:uppercase;letter-spacing:.3px;color:var(--muted);font-weight:700}.ord-dato b{font-size:12px;align-self:center;word-break:break-word}.ord-dato .btn{grid-column:2;grid-row:2;padding:3px 7px;font-size:10px}
+.ord-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ord-form .campo{margin:0}.ord-form .campo label{font-size:10px}
+.ord-resumen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.ord-resumen>div{border:1px solid var(--line);border-radius:9px;padding:8px;background:#fbf8ef}.ord-resumen span{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.3px;color:var(--muted);font-weight:700}.ord-resumen b{font-size:12px;word-break:break-word}
+@media(max-width:800px){.ord-planes,.ord-bancos,.ord-form{grid-template-columns:1fr}.ord-resumen{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.ord-planes,.ord-bancos,.ord-form,.ord-resumen{display:none!important}}
 .acceso-pie{margin-top:18px;padding-top:14px;border-top:1px solid var(--line2);color:var(--muted);font-size:10.5px;text-align:center}
 .acceso-cuenta{
   margin-top:auto;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.14);

@@ -262,6 +262,7 @@ function accion(nombre, el){
   if (!nombre) return;
   if (typeof accionAcceso === 'function' && accionAcceso(nombre, el)) return;
   if (typeof accionLicencia === 'function' && accionLicencia(nombre, el)) return;
+  if (typeof accionOrdenLicencia === 'function' && accionOrdenLicencia(nombre, el)) return;
   if (typeof accionTasaBcv === 'function' && accionTasaBcv(nombre, el)) return;
   if (typeof sesionActiva === 'function' && !sesionActiva()){
     render();
@@ -912,6 +913,7 @@ function init(){
   if (typeof tasaBcvIniciar === 'function') tasaBcvIniciar();
   ESTADO = cargarEstado();
   MODELO = calcular(ESTADO);
+  if (typeof ordenesLicenciaIniciar === 'function') ordenesLicenciaIniciar();
   try {
     const q = (typeof location !== 'undefined' && location.search) ? String(location.search) : '';
     const mm = /[?&]tab=([a-z]+)/.exec(q);
@@ -1040,7 +1042,8 @@ var API = {
   licenciaAccionPermitida: (typeof licenciaAccionPermitida !== 'undefined' ? licenciaAccionPermitida : null),
   licenciaEsMaster: (typeof licenciaEsMaster !== 'undefined' ? licenciaEsMaster : null),
   tasaBcv: (typeof TASA_BCV_API !== 'undefined' ? TASA_BCV_API : null),
-  tasaBcvIniciar: (typeof tasaBcvIniciar !== 'undefined' ? tasaBcvIniciar : null)
+  tasaBcvIniciar: (typeof tasaBcvIniciar !== 'undefined' ? tasaBcvIniciar : null),
+  ordenes: (typeof LIC_ORDENES_API !== 'undefined' ? LIC_ORDENES_API : null)
 };
 
 if (typeof globalThis !== 'undefined') globalThis.AJUSTE31 = API;

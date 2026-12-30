@@ -6,9 +6,11 @@
 de presentación, siguiendo la **Sección 31 «Hiperinflación»** de la NIIF para las PYMES y la
 metodología del bosquejo `Ajuste de estados financieros.xlsx`.
 
-Es **un solo archivo** (`reme.html`) que se abre con doble clic: no necesita servidor,
-instalación ni librerías. Funciona sin conexión; cuando hay red consulta la tasa BCV en el
-servicio propio y conserva la última conocida. Guarda el trabajo en el navegador y exporta a
+Es **un solo archivo** (`reme.html`) que se abre con doble clic: no necesita instalación ni
+librerías. Funciona sin conexión; cuando hay red consulta la tasa BCV y, si está configurado,
+el flujo de pago de licencias en Vercel Functions + libSQL/Turso. El pago en línea es
+opcional: sin esas variables se conserva la activación por código firmado manual. Guarda el
+trabajo en el navegador y exporta a
 **XLSX**, **PDF**, **Word (.docx)** y **JSON**. La landing comercial está en `index.html`: es estática, no usa
 JavaScript ni recursos externos e incluye el contacto y el plugin flotante de WhatsApp.
 Para no perder datos de versiones anteriores se conservan la API `AJUSTE31` y la clave de
@@ -114,6 +116,77 @@ esta página, está en [`MANUAL.md`](MANUAL.md).
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' herramientas/licencias-reme.mjs maestro `
   --titular "Alejandro Carnevali"
 ```
+
+### 1.3 Órdenes de pago, Telegram y panel Master
+
+La pestaña **Licencias** muestra dos tarjetas: **Ejercicio actual** (USD 40) y **Pack 3
+ejercicios consecutivos** (USD 90, ahorro USD 30). El pack arranca en el ejercicio de
+presentación: 2024 genera 2024–2026, 2020 genera 2020–2022. La app valida el RIF y el
+ejercicio antes de mostrar el formulario.
+
+- El cliente ve la tasa BCV con fecha DD/MM/AAAA, el monto exacto en Bs. y los datos
+  bancarios de **Pago Móvil** y **Transferencia**, cada uno con botón de copiar.
+- El formulario pide método (Pago Móvil/Transferencia), banco emisor, últimos 6 dígitos de
+  la referencia y fecha de pago (hoy por defecto).
+- Al enviar se crea una orden en `license_orders` con estado `pending_verification`, tasa y
+  monto en Bs. congelados, y se dispara Telegram. La UI queda en **Verificando tu pago…**
+  y consulta el estado cada 10 segundos; al aprobar, los permisos de descarga se habilitan
+  sin recargar. Si se rechaza, muestra el motivo y permite corregir/reenviar.
+- El enlace del bot abre `/master/licencias?order={id}`. El panel lista las órdenes por
+  estado y permite **Aprobar y Activar** o **Rechazar** con motivo. Al aprobar se registran
+  `verified_at` y `verified_by` y se crean los `entitlements` activos para el RIF y cada
+  ejercicio (incluido el comparativo inmediato).
+- La restricción única `(source_bank, reference_last6, payment_date)` impide reportar dos
+  veces el mismo comprobante. La base es **libSQL/Turso**; el esquema está en
+  `migraciones/001-licencias.sql` y `herramientas/migrar-licencias.mjs`.
+- La API es `api/licencias/[...path].mjs`:
+  - `GET /api/licencias/config` — planes, bancos y tasa.
+  - `GET /api/licencias/entitlements?rif=...&anio=...`
+  - `POST /api/licencias/ordenes` — crea la orden y notifica a Telegram.
+  - `GET /api/licencias/ordenes/{id}` — estado y, si está aprobada, entitlements.
+  - `GET /api/licencias/admin/orders`, `POST /api/licencias/admin/orders/{id}/approve` y
+    `POST /api/licencias/admin/orders/{id}/reject` — exigen `Authorization: Bearer` con
+    la credencial maestra firmada.
+- El panel Master es `master.html`, servido en `/master/licencias`. Lee la credencial
+  maestra activada en el mismo navegador o pide pegarla en el equipo donde se abra. El
+  servidor verifica la firma ECDSA contra la clave pública, no confía en el cliente.
+- Telegram usa `POST https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage` con
+  `TELEGRAM_ADMIN_CHAT_ID`. El mensaje incluye entidad, RIF, plan, método, banco,
+  referencia, fecha, USD, tasa, Bs. y el enlace al panel. Si faltan las variables, la orden
+  se guarda y el aviso de Telegram se omite.
+- El código firmado `REME1…` sigue disponible dentro de **¿Tienes un código manual de
+  soporte?** para soporte o instalaciones sin backend.
+
+**Variables de entorno** (ver `.env.example`):
+
+| Variable | Uso |
+|---|---|
+| `TURSO_DATABASE_URL` | URL libSQL/Turso de la base de órdenes. Obligatoria en Vercel. |
+| `TURSO_AUTH_TOKEN` | Token de Turso. |
+| `TELEGRAM_BOT_TOKEN` | Token del bot que recibe los pagos. |
+| `TELEGRAM_ADMIN_CHAT_ID` | Chat/grupo del master. |
+| `REME_PUBLIC_URL` | Dominio para el enlace `/master/licencias` (por defecto `https://reme31.vercel.app`). |
+| `REME_BANK_PAGO_MOVIL_BANCO` | Banco receptor de Pago Móvil. |
+| `REME_BANK_PAGO_MOVIL_TELEFONO` | Teléfono de Pago Móvil. |
+| `REME_BANK_PAGO_MOVIL_CEDULA` | Cédula/RIF del titular. |
+| `REME_BANK_PAGO_MOVIL_TITULAR` | Titular de Pago Móvil. |
+| `REME_BANK_TRANSFERENCIA_BANCO` | Banco receptor de transferencia. |
+| `REME_BANK_TRANSFERENCIA_CUENTA` | Número de cuenta. |
+| `REME_BANK_TRANSFERENCIA_CEDULA` | Cédula/RIF de la cuenta. |
+| `REME_BANK_TRANSFERENCIA_TITULAR` | Titular de la cuenta. |
+
+`REME_LICENSE_PUBLIC_KEY` es opcional: por defecto se usa la clave pública de producción
+incrustada. La clave privada sigue fuera del repositorio. Para probar en local:
+`node herramientas/servidor-licencias.mjs` levanta estáticos, API y panel en
+`http://127.0.0.1:8788`. En Vercel, sin `TURSO_DATABASE_URL`, `/api/licencias/config` sigue
+respondiendo (planes, bancos y tasa), pero crear y aprobar órdenes queda bloqueado con un
+aviso claro.
+
+La protección de los **entitlements** remotos es la del servidor; la app los guarda en
+`localStorage` para seguir funcionando sin conexión, igual que antes. El RIF y los años se
+comparan en el cliente y el servidor. Para una garantía total contra edición del HTML o del
+RIF hay que validar en línea; el archivo offline siempre puede ser modificado por un usuario
+técnico.
 
 ---
 
@@ -475,6 +548,7 @@ ocho diapositivas 1080 × 1350, texto para Instagram y ZIP de descarga.
 ```powershell
 cd C:\Users\aleja\Desktop\REA\reme
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-reme.mjs        # 153 pruebas
+& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-licencias.mjs  # 14 pruebas
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-landing.mjs    # 11 pruebas
 ```
 
@@ -495,6 +569,11 @@ cd C:\Users\aleja\Desktop\REA\reme
 - **Tasa BCV**: el servicio `/api/tasa-bcv` consulta la fuente oficial con timeout, responde
   con CORS y cachea; la app guarda la última tasa, muestra el precio de USD 40 en bolívares y
   permite una tasa manual solo al administrador o master.
+- **Backend de órdenes (14 pruebas aparte, `auditar-licencias.mjs`)**: esquema `license_orders`
+  y `entitlements`, orden anual y pack de 3 años, tasa y monto congelados, Telegram con
+  enlace al panel, comprobante duplicado, aprobación con credencial maestra, activación de 1
+  o 3 ejercicios, consulta de entitlements, rechazo con motivo, maestro falso rechazado y
+  existencia del panel `/master/licencias`.
 - **ESF comparativo**: totalización de activos (TOTAL ACTIVOS) en el ajustado y en el
   histórico, después de los activos no corrientes.
 - Arranque real del script en un contexto aislado con DOM mínimo.
@@ -593,8 +672,14 @@ reme/
 ├─ abrir-reme.cmd                 ← abrir la aplicación
 ├─ construir.mjs                  ← generador del archivo único
 ├─ MANUAL.md                      ← manual de uso completo (imprimible)
+├─ master.html                    ← panel Master de licencias (/master/licencias)
+├─ package.json                   ← dependencia @libsql/client y scripts del backend
+├─ .env.example                   ← variables de Turso, Telegram y bancos
+├─ migraciones/001-licencias.sql  ← tablas license_orders y entitlements
 ├─ api/tasa-bcv.mjs               ← servicio de tasa BCV (Vercel, con caché y CORS)
-├─ herramientas/                  ← capturas, verificación visual, emisión de licencias y prueba de importación
+├─ api/licencias/[...path].mjs    ← API de configuración, órdenes y panel admin
+├─ api/_lib/                      ← libSQL, reglas de órdenes, auth maestra, Telegram y tasa
+├─ herramientas/                  ← emisión de licencias, servidor local, migración y verificaciones
 ├─ fuente/                        ← fuentes por partes
 │  ├─ 01-estilos.css
 │  ├─ 02a-motor.js  02b-motor.js  ← cálculo, REME, alertas, notas
@@ -620,9 +705,11 @@ reme/
 │  ├─ 14-acceso.js                ← acceso local: usuarios, sesión y roles
 │  ├─ 15-licencias.js             ← licencias firmadas, master y bloqueo por ejercicio
 │  ├─ 16-tasa-bcv.js              ← tasa BCV, caché local y precio en bolívares
+│  ├─ 17-licencias-ordenes.js     ← órdenes de pago, polling y entitlements remotos
 │  └─ plantilla.html
 ├─ marca/                         ← logo financiero, icono y perfil de Instagram
 ├─ auditoria/auditar-reme.mjs     ← 153 pruebas del sistema
+├─ auditoria/auditar-licencias.mjs ← 14 pruebas del backend de órdenes
 ├─ auditoria/auditar-landing.mjs  ← 11 pruebas de la landing
 ├─ pruebas/                       ← formato de recolección, histórico y ajustado objetivo, XLS del BCV y capturas
 ├─ salida/                        ← XLSX, PDF y Word de ejemplo

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REME · Panel Master de Licencias</title>
+<style>
+:root{--bg:#f4f1e9;--panel:#fffdf7;--ink:#1f2d2b;--muted:#65736f;--line:#d9d3c4;--brand:#0e6b59;--brand2:#0a7b71;--gold:#b58535;--err:#a33a33;--ok:#16764c;--shadow:0 10px 30px rgba(34,44,40,.10)}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:radial-gradient(1100px 500px at 8% 0%,#dcf0ec 0%,rgba(220,240,236,0) 60%),radial-gradient(900px 480px at 100% 100%,#fbefd7 0%,rgba(251,239,215,0) 58%),var(--bg);color:var(--ink);min-height:100vh}
+button,input,textarea{font:inherit}.oculto{display:none!important}
+.cabecera{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 30px;background:rgba(255,253,247,.94);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10;backdrop-filter:blur(8px)}
+.marca{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#0e6b59,#0b8d80);color:#fff;font:800 22px Georgia,serif;box-shadow:0 5px 14px rgba(14,107,89,.28)}
+.marca h1{font:800 20px Georgia,serif;margin:0;color:var(--brand)}.marca small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.cuenta{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:9px 14px;cursor:pointer;font-weight:700;font-size:12.5px}.btn:hover{border-color:var(--brand2);color:var(--brand)}.btn.primario{background:linear-gradient(145deg,#0e6b59,#0a7b71);border-color:transparent;color:#fff}.btn.peligro{background:#fff4f2;border-color:#e4b9b3;color:var(--err)}.btn.mini{padding:7px 11px;font-size:11.5px}.btn[disabled]{opacity:.55;cursor:not-allowed}
+.contenido{max-width:1320px;margin:22px auto 60px;padding:0 22px}.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:8px 0 18px}.hero h2{font:800 28px Georgia,serif;margin:0;color:var(--brand)}.hero p{margin:6px 0 0;color:var(--muted);font-size:13px}
+.aviso{padding:12px 14px;border-radius:10px;margin:12px 0;font-size:13px;line-height:1.5}.aviso.err{background:#fff1ef;border:1px solid #e7b9b2;color:#7b2d27}.aviso.ok{background:#edf8f2;border:1px solid #bfe4d5;color:#1b6549}.aviso.oro{background:#fbf4e4;border:1px solid #ead5a9;color:#77561a}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:16px}.card-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line);background:#fffdf8}.card-cab h3{margin:0;font:800 17px Georgia,serif;color:var(--brand)}.card-cab small{color:var(--muted)}
+.cuerpo{padding:18px}.filtros{display:flex;gap:8px;flex-wrap:wrap}.filtro{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;cursor:pointer;font-weight:700;font-size:12px;color:var(--muted)}.filtro[aria-pressed="true"]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.orden{border:1px solid var(--line);border-radius:14px;margin-bottom:14px;background:#fff;overflow:hidden}.orden.destacada{outline:3px solid rgba(181,133,53,.35);border-color:var(--gold)}.orden-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;background:#f8f5ec;border-bottom:1px solid var(--line)}.orden-cab h4{margin:0;font:800 15px Georgia,serif}.orden-id{font:600 11px ui-monospace,Consolas,monospace;color:var(--muted);margin-top:3px;word-break:break-all}
+.pill{display:inline-block;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.2px}.pill.pend{background:#fbf0d8;color:#77561a;border:1px solid #ead5a9}.pill.appr{background:#e9f7f0;color:#166344;border:1px solid #bde1d1}.pill.rech{background:#fdecea;color:#8b2f27;border:1px solid #e8b7b1}
+.datos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:15px 16px}.dato small{display:block;text-transform:uppercase;letter-spacing:.5px;font-size:9.5px;color:var(--muted);font-weight:800;margin-bottom:3px}.dato b{font-size:13px;word-break:break-word}.dato.monto b{font-size:16px;color:var(--brand)}.pie-orden{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--line);background:#fcfaf5;flex-wrap:wrap}.acciones{display:flex;gap:8px;flex-wrap:wrap}
+.login{max-width:720px;margin:70px auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:30px}.login h2{font:800 25px Georgia,serif;color:var(--brand);margin:0 0 8px}.login p{color:var(--muted);line-height:1.6;font-size:13px}.login textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:9px;padding:11px;font:12px ui-monospace,Consolas,monospace;resize:vertical;background:#fff}.login label{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:18px 0 6px}
+.modal-bg{position:fixed;inset:0;background:rgba(20,30,28,.5);display:grid;place-items:center;z-index:50;padding:20px}.modal{background:var(--panel);border-radius:16px;box-shadow:0 20px 70px rgba(0,0,0,.25);max-width:520px;width:100%;padding:22px}.modal h3{margin:0 0 8px;font:800 19px Georgia,serif}.modal p{color:var(--muted);font-size:13px}.modal textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:9px;padding:10px;background:#fff}.modal .acciones{justify-content:flex-end;margin-top:14px}
+.vacio{text-align:center;padding:28px 15px;color:var(--muted);font-size:13px}.mono{font-family:ui-monospace,Consolas,monospace}@media(max-width:800px){.datos{grid-template-columns:repeat(2,minmax(0,1fr))}.cabecera{padding:14px 16px}.contenido{padding:0 14px}.hero{display:block}.login{margin:24px auto}}
+@media print{body{background:#fff}.cabecera,.filtros,.acciones,.pie-orden,.login{display:none!important}.card,.orden{box-shadow:none;break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="cabecera">
+  <div class="marca"><div class="logo">R</div><div><h1>REME</h1><small>Panel Master · Licencias</small></div></div>
+  <div class="cuenta"><span id="quien">Sin sesión</span><button class="btn mini oculto" id="btn-salir" type="button">Cerrar sesión</button><a class="btn mini" href="/reme.html">Abrir REME</a></div>
+</header>
+<main class="contenido">
+  <div id="login" class="login">
+    <h2>Acceso del master</h2>
+    <p>Este panel lista órdenes de licencia de REME y permite aprobarlas o rechazarlas. Use la <b>credencial maestra firmada</b> (el código REME1 que activa su perfil master). Si ya la activó en REME en este navegador, el panel puede tomarla automáticamente.</p>
+    <div id="login-error" class="aviso err oculto"></div>
+    <label for="token">Credencial maestra firmada</label>
+    <textarea id="token" spellcheck="false" placeholder="REME1.…"></textarea>
+    <div class="acciones" style="justify-content:flex-start;margin-top:14px"><button class="btn primario" id="btn-entrar" type="button">Entrar al panel</button></div>
+    <p style="margin-top:18px">El enlace del canal de Telegram abre <span class="mono">/master/licencias?order=…</span> y resalta la orden correspondiente.</p>
+  </div>
+
+  <div id="panel" class="oculto">
+    <div class="hero"><div><h2>Órdenes de licencia</h2><p>Coteje el comprobante contra el banco y apruebe para activar el ejercicio o los tres ejercicios consecutivos. Al aprobar, el cliente que está esperando se desbloquea automáticamente.</p></div><button class="btn mini" id="btn-recargar" type="button">Actualizar</button></div>
+    <div id="aviso" class="aviso oculto"></div>
+    <div class="card">
+      <div class="card-cab"><h3>Filtro</h3><div class="filtros" id="filtros">
+        <button class="filtro" data-status="pending_verification" aria-pressed="true" type="button">Pendientes</button>
+        <button class="filtro" data-status="approved" aria-pressed="false" type="button">Aprobadas</button>
+        <button class="filtro" data-status="rejected" aria-pressed="false" type="button">Rechazadas</button>
+        <button class="filtro" data-status="" aria-pressed="false" type="button">Todas</button>
+      </div></div>
+      <div class="cuerpo"><div id="orders"></div></div>
+    </div>
+  </div>
+</main>
+<div id="modal-bg" class="modal-bg oculto">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <h3 id="modal-titulo">Rechazar orden</h3>
+    <p>Escriba un motivo breve. El cliente lo verá inmediatamente al consultar su pago.</p>
+    <textarea id="motivo" maxlength="300" placeholder="Ej.: Referencia no encontrada"></textarea>
+    <div class="acciones"><button class="btn" id="modal-cancelar" type="button">Cancelar</button><button class="btn peligro" id="modal-rechazar" type="button">Rechazar orden</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const API = '/api/licencias';
+  const CLAVE_TOKEN = 'reme.master.panel.token';
+  let token = leerTokenInicial();
+  let filtro = 'pending_verification';
+  let orders = [];
+  let ordenDestacada = new URLSearchParams(location.search).get('order') || '';
+  let ordenRechazar = null;
+  let temporizador = null;
+  const $ = function(id){ return document.getElementById(id); };
+  const esc = function(v){ return String(v === undefined || v === null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+  const money = function(n){ return Number(n || 0).toLocaleString('es-VE', { minimumFractionDigits:2, maximumFractionDigits:2 }); };
+  const fecha = function(iso){ const s = String(iso || ''); return s ? s.slice(0, 10).split('-').reverse().join('/') + (s.length > 10 ? ' ' + s.slice(11, 16) : '') : '—'; };
+  const plan = function(o){ return o.plan_type === 'three_years' ? 'Pack 3 ejercicios consecutivos' : 'Ejercicio único'; };
+  const estado = function(s){ return s === 'pending_verification' ? 'Pendiente' : (s === 'approved' ? 'Aprobada' : 'Rechazada'); };
+  const claseEstado = function(s){ return s === 'pending_verification' ? 'pend' : (s === 'approved' ? 'appr' : 'rech'); };
+  const metodo = function(m){ return m === 'pago_movil' ? 'Pago Móvil' : 'Transferencia'; };
+
+  function leerTokenInicial(){
+    try {
+      const sesion = sessionStorage.getItem(CLAVE_TOKEN);
+      if (sesion) return sesion;
+    } catch (e) {}
+    try {
+      const guardado = JSON.parse(localStorage.getItem('ajuste31.maestro.v1') || 'null');
+      if (guardado && guardado.code) return String(guardado.code);
+    } catch (e) {}
+    return '';
+  }
+  function guardarToken(valor){
+    token = String(valor || '').trim();
+    try { if (token) sessionStorage.setItem(CLAVE_TOKEN, token); else sessionStorage.removeItem(CLAVE_TOKEN); } catch (e) {}
+  }
+  function mostrarLogin(mensaje){
+    $('panel').classList.add('oculto');
+    $('login').classList.remove('oculto');
+    $('quien').textContent = 'Sin sesión';
+    $('btn-salir').classList.add('oculto');
+    if (mensaje){ $('login-error').textContent = mensaje; $('login-error').classList.remove('oculto'); }
+    else $('login-error').classList.add('oculto');
+    if (temporizador){ clearInterval(temporizador); temporizador = null; }
+  }
+  function mostrarPanel(){
+    $('login').classList.add('oculto');
+    $('panel').classList.remove('oculto');
+    $('quien').textContent = 'Master autenticado';
+    $('btn-salir').classList.remove('oculto');
+  }
+  function aviso(tipo, texto){
+    const n = $('aviso');
+    if (!texto){ n.className = 'aviso oculto'; n.textContent = ''; return; }
+    n.className = 'aviso ' + (tipo || 'oro');
+    n.textContent = texto;
+  }
+  async function api(ruta, opciones){
+    const o = opciones || {};
+    const headers = { 'Accept':'application/json', ...(o.headers || {}) };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    if (o.body !== undefined) headers['Content-Type'] = 'application/json';
+    const r = await fetch(API + ruta, { method:o.method || 'GET', headers, body:o.body === undefined ? undefined : JSON.stringify(o.body) });
+    let datos = null;
+    try { datos = await r.json(); } catch (e) {}
+    if (r.status === 401) throw Object.assign(new Error((datos && datos.error) || 'Credencial maestra inválida.'), { status:401 });
+    if (!r.ok) throw new Error((datos && datos.error) || ('HTTP ' + r.status));
+    return datos || {};
+  }
+  function ordenHtml(o){
+    const destacada = o.id === ordenDestacada;
+    const acc = [];
+    if (o.status === 'pending_verification'){
+      acc.push('<button class="btn primario mini" data-aprobar="' + esc(o.id) + '" type="button">Aprobar y Activar</button>');
+      acc.push('<button class="btn peligro mini" data-rechazar="' + esc(o.id) + '" type="button">Rechazar</button>');
+    }
+    return '<article class="orden ' + (destacada ? 'destacada' : '') + '" data-orden="' + esc(o.id) + '">' +
+      '<div class="orden-cab"><div><h4>' + esc(o.entity_name || 'Entidad sin nombre') + '</h4><div class="orden-id">' + esc(o.id) + '</div></div><span class="pill ' + claseEstado(o.status) + '">' + esc(estado(o.status)) + '</span></div>' +
+      '<div class="datos">' +
+        '<div class="dato"><small>RIF</small><b class="mono">' + esc(o.rif) + '</b></div>' +
+        '<div class="dato"><small>Plan</small><b>' + esc(plan(o)) + '</b></div>' +
+        '<div class="dato"><small>Ejercicios</small><b>' + esc(o.fiscal_year_start + '–' + o.fiscal_year_end) + '</b></div>' +
+        '<div class="dato"><small>Método</small><b>' + esc(metodo(o.payment_method)) + '</b></div>' +
+        '<div class="dato"><small>Banco emisor</small><b>' + esc(o.source_bank) + '</b></div>' +
+        '<div class="dato"><small>Últimos 6 de referencia</small><b class="mono">' + esc(o.reference_last6) + '</b></div>' +
+        '<div class="dato"><small>Fecha de pago</small><b>' + esc(fecha(o.payment_date)) + '</b></div>' +
+        '<div class="dato"><small>Cliente</small><b>' + esc(o.user_name || o.user_email || '—') + '<br><span style="font-weight:400;color:var(--muted)">' + esc(o.user_email || '') + '</span></b></div>' +
+        '<div class="dato monto"><small>Monto USD</small><b>USD ' + money(o.amount_usd) + '</b></div>' +
+        '<div class="dato monto"><small>Tasa BCV</small><b>Bs ' + money(o.bcv_rate) + '</b></div>' +
+        '<div class="dato monto"><small>Monto exacto Bs</small><b>Bs ' + money(o.amount_ves) + '</b></div>' +
+        '<div class="dato"><small>Registrada</small><b>' + esc(fecha(o.created_at)) + '</b></div>' +
+        (o.status !== 'pending_verification' ? '<div class="dato"><small>Verificada</small><b>' + esc(fecha(o.verified_at)) + '</b></div>' : '') +
+        (o.status === 'rejected' ? '<div class="dato" style="grid-column:span 3"><small>Motivo del rechazo</small><b>' + esc(o.rejection_reason || '—') + '</b></div>' : '') +
+      '</div>' +
+      (acc.length ? '<div class="pie-orden"><span class="orden-id">Coteje el comprobante antes de aprobar.</span><div class="acciones">' + acc.join('') + '</div></div>' : '') +
+    '</article>';
+  }
+  function pintar(){
+    const cont = $('orders');
+    if (!orders.length){ cont.innerHTML = '<div class="vacio">No hay órdenes en este filtro.</div>'; return; }
+    cont.innerHTML = orders.map(ordenHtml).join('');
+    const destino = ordenDestacada && orders.find(function(o){ return o.id === ordenDestacada; });
+    if (destino){ const el = cont.querySelector('[data-orden="' + CSS.escape(ordenDestacada) + '"]'); if (el) el.scrollIntoView({block:'center'}); }
+  }
+  async function cargar(){
+    try {
+      const datos = await api('/admin/orders' + (filtro ? '?status=' + encodeURIComponent(filtro) : ''));
+      orders = datos.orders || [];
+      mostrarPanel();
+      aviso('', '');
+      pintar();
+      if (!temporizador) temporizador = setInterval(cargar, 15000);
+    } catch (error) {
+      if (error.status === 401){ guardarToken(''); mostrarLogin('La credencial maestra no es válida o expiró. Vuelva a ingresarla.'); return; }
+      if (token) { mostrarPanel(); aviso('err', error.message); }
+      else { mostrarLogin(error.message); }
+    }
+  }
+  async function aprobar(id){
+    if (!confirm('¿Aprobar la orden y activar la licencia? Esta acción no se puede deshacer desde el panel.')) return;
+    try {
+      const boton = document.querySelector('[data-aprobar="' + CSS.escape(id) + '"]');
+      if (boton){ boton.disabled = true; boton.textContent = 'Aprobando…'; }
+      const r = await api('/admin/orders/' + encodeURIComponent(id) + '/approve', { method:'POST', body:{} });
+      aviso('ok', 'Orden aprobada. Licencia activada para ' + (r.entitlements || []).map(function(e){ return e.fiscal_year; }).join(', ') + '.');
+      await cargar();
+    } catch (error) { aviso('err', error.message); }
+  }
+  function abrirRechazo(id){
+    ordenRechazar = id;
+    $('motivo').value = '';
+    $('modal-bg').classList.remove('oculto');
+    $('motivo').focus();
+  }
+  async function rechazar(){
+    const motivo = $('motivo').value.trim();
+    if (!motivo){ alert('Escriba el motivo del rechazo.'); return; }
+    try {
+      const boton = $('modal-rechazar');
+      boton.disabled = true; boton.textContent = 'Rechazando…';
+      await api('/admin/orders/' + encodeURIComponent(ordenRechazar) + '/reject', { method:'POST', body:{ rejection_reason: motivo } });
+      $('modal-bg').classList.add('oculto');
+      aviso('oro', 'Orden rechazada. El cliente verá el motivo en su pantalla de verificación.');
+      await cargar();
+    } catch (error) { alert(error.message); }
+    finally { const b = $('modal-rechazar'); if (b){ b.disabled = false; b.textContent = 'Rechazar orden'; } }
+  }
+  function entrar(){
+    const valor = $('token').value.trim();
+    if (!valor){ alert('Pegue la credencial maestra firmada.'); return; }
+    guardarToken(valor);
+    cargar();
+  }
+  $('btn-entrar').addEventListener('click', entrar);
+  $('token').addEventListener('keydown', function(e){ if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) entrar(); });
+  $('btn-recargar').addEventListener('click', cargar);
+  $('btn-salir').addEventListener('click', function(){ guardarToken(''); mostrarLogin('Sesión del panel cerrada.'); });
+  $('filtros').addEventListener('click', function(e){
+    const b = e.target.closest('[data-status]'); if (!b) return;
+    filtro = b.getAttribute('data-status');
+    Array.prototype.forEach.call($('filtros').querySelectorAll('[data-status]'), function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    cargar();
+  });
+  $('orders').addEventListener('click', function(e){
+    const a = e.target.closest('[data-aprobar]'); if (a){ aprobar(a.getAttribute('data-aprobar')); return; }
+    const r = e.target.closest('[data-rechazar]'); if (r){ abrirRechazo(r.getAttribute('data-rechazar')); return; }
+  });
+  $('modal-cancelar').addEventListener('click', function(){ $('modal-bg').classList.add('oculto'); ordenRechazar = null; });
+  $('modal-rechazar').addEventListener('click', rechazar);
+  $('modal-bg').addEventListener('click', function(e){ if (e.target === $('modal-bg')) { $('modal-bg').classList.add('oculto'); ordenRechazar = null; } });
+  if (token) cargar(); else mostrarLogin();
+})();
+</script>
+</body>
+</html>

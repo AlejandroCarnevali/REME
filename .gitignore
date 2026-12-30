@@ -6,8 +6,10 @@ Thumbs.db
 
 # Dependencias y secretos locales
 node_modules/
+data/*.db
+data/*.db-*
 .env
 .env.*
+!.env.example
 
 .vercel
-.env*

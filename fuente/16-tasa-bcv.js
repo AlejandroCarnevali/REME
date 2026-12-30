@@ -125,9 +125,9 @@ function tasaBcvHTML(){
     '</div></header><div class="cuerpo">';
   if (tasa.valor > 0){
     h += '<p><b>1 USD = Bs ' + fmt(tasa.valor) + '</b></p>';
+    const fechaTasa = (typeof fechaBonita === 'function') ? fechaBonita(tasa.fecha) : String(tasa.fecha || '').slice(0, 10);
     h += '<p class="ayuda">Fuente: ' + escapar(tasa.fuente || 'BCV') +
-      (tasa.fecha ? ' · ' + escapar(tasa.fecha) : '') +
-      (tasa.actualizado ? ' · actualizada ' + escapar(String(tasa.actualizado).slice(0, 16).replace('T', ' ')) : '') + '.</p>';
+      (fechaTasa ? ' · ' + escapar(fechaTasa) : '') + '.</p>';
     h += '<p><b>Licencia anual: USD ' + LICENCIA_PRECIO_USD.toFixed(2) + ' = Bs ' +
       fmt(tasaBcvPrecioBs(LICENCIA_PRECIO_USD)) + '</b> a la tasa mostrada.</p>';
     h += '<p><b>Suscripción 3 períodos: USD ' + LICENCIA_PRECIO_SUSCRIPCION_USD.toFixed(2) + ' = Bs ' +

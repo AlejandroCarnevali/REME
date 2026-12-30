@@ -6,7 +6,7 @@ Flujo de tres fases · formularios de trabajo · verificación de resultados
 | Dato | Valor |
 |---|---|
 | Producto | REME (`reme.html`) |
-| Versión del motor | 1.12.0 |
+| Versión del motor | 1.13.0 |
 | Autor | Alejandro Carnevali |
 | Marco | VEN-NIF PYME; NIIF para las PYMES (versión 2015); BA VEN-NIF vigentes; Sección 31 «Hiperinflación»; NIC 29 como referencia de reexpresión; NISR 4410 para el informe de preparación |
 | Alcance | Reexpresión de estados financieros, REME, comparativos, notas y alertas |
@@ -131,24 +131,34 @@ seguridad recomendada antes de cualquier cambio grande.
 ### 2.5 Licencias y pago
 
 Cada **entidad/RIF** y **ejercicio de presentación** necesita una licencia de **USD 40**, o se
-puede comprar una **suscripción de USD 90 para 3 ejercicios consecutivos** del mismo RIF (por
-ejemplo 2022, 2023 y 2024). La suscripción queda firmada con el RIF y los tres años exactos:
-no sirve para otro RIF ni para un ejercicio fuera del bloque. Cada año incluye su comparativo
-inmediato. Sin licencia se pueden descargar la
-plantilla, cargarla y **ver** el ajuste, los estados y las notas; quedan bloqueadas la
-**impresión y las descargas del resultado** (Libro XLSX, Ajustados XLSX, Word, flujo y
-exportaciones de cartera). La plantilla y el respaldo JSON siguen disponibles.
+puede comprar un **pack de USD 90 para 3 ejercicios consecutivos** del mismo RIF. En el pago
+en línea el pack arranca en el ejercicio de presentación (2024 cubre 2024–2026); el código
+manual firmado puede fijar tres años consecutivos como 2022–2024. La licencia queda atada al
+RIF y a los años exactos: no sirve para otro RIF ni para un ejercicio fuera del bloque. Cada
+año incluye su comparativo inmediato. Sin licencia se pueden descargar la plantilla, cargarla
+y **ver** el ajuste, los estados y las notas; quedan bloqueadas la **impresión y las descargas
+del resultado** (Libro XLSX, Ajustados XLSX, Word, flujo y exportaciones de cartera). La
+plantilla y el respaldo JSON siguen disponibles.
 
-El pago es manual (Pago Móvil, Zelle, USDT o transferencia) y se conviene en bolívares a la
-**tasa BCV**. Después del pago, el autor genera con `herramientas/licencias-reme.mjs` un
-código firmado para el RIF y el ejercicio, o una suscripción firmada con los tres años; el
-código registra el monto USD, la tasa BCV y el equivalente en bolívares. El usuario lo pega en
-**Licencias** y activa el ejercicio o el bloque.
+**Pago en línea.** En **Licencias** el cliente valida el RIF, elige una de las dos tarjetas,
+copia los datos de Pago Móvil o Transferencia (banco, teléfono/cuenta, cédula/RIF y monto
+exacto en Bs.), y reporta método, banco emisor, últimos 6 dígitos de la referencia y fecha de
+pago. La orden queda en **verificación**; la pantalla consulta el estado cada 10 segundos y el
+master recibe una alerta de Telegram con el enlace al panel. Al aprobar, la licencia se activa
+sin recargar. Si se rechaza, el motivo se muestra al cliente y puede corregir y reenviar. La
+tasa BCV y el monto en Bs. quedan congelados en la orden. El panel Master está en
+`/master/licencias` y se protege con la credencial maestra firmada.
+
+El **pago manual con código firmado** se conserva dentro de **¿Tienes un código manual de
+soporte?**: el autor genera con `herramientas/licencias-reme.mjs` un código para el RIF y el
+ejercicio, o una suscripción con tres años; el código registra el monto USD, la tasa BCV y el
+equivalente en bolívares.
 
 La **tasa BCV USD/VES** se consulta al abrir el sistema en el servicio de REME, se cachea y se
 guarda en el navegador para trabajar sin conexión. La herramienta de emisión también consulta
 la tasa vigente si no se indica manualmente. El administrador puede cargar una tasa de
-respaldo en **Licencias**. El precio de USD 40 se muestra convertido con la tasa guardada.
+respaldo en **Licencias**. Los precios de USD 40 (anual) y USD 90 (pack de 3 períodos) se
+muestran convertidos con la tasa guardada.
 
 La firma es **ECDSA P-256**. El producto solo lleva la clave pública; la privada queda fuera
 del repositorio. La activación del **master** también es una credencial firmada: la cuenta

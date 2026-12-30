@@ -61,7 +61,7 @@ prueba('El archivo es un HTML completo', () => {
   afirmar(html.length > 100000, 'El archivo es demasiado pequeño: ' + html.length);
 });
 
-prueba('Tiene un solo bloque de script y solo consulta la tasa BCV en el servicio propio', () => {
+prueba('Tiene un solo bloque de script y solo consulta los servicios propios de REME', () => {
   const bloques = html.match(/<script[\s\S]*?<\/script>/g) || [];
   igual(bloques.length, 1, 'Cantidad de bloques <script>');
   afirmar(bloques[0].indexOf('src=') < 0, 'El script carga un archivo externo');
@@ -70,10 +70,11 @@ prueba('Tiene un solo bloque de script y solo consulta la tasa BCV en el servici
   noContiene(html, 'import(', 'No debe usar import()');
   noContiene(html, '127.0.0.1', 'No debe apuntar a un servicio local');
   const urls = html.match(/https:\/\/[^\s"'<>]+/g) || [];
-  const ajenas = urls.filter((u) => u !== 'https://reme31.vercel.app/api/tasa-bcv');
-  igual(ajenas.length, 0, 'Solo la tasa BCV puede salir al servicio propio: ' + ajenas.join(', '));
+  const ajenas = urls.filter((u) => !u.startsWith('https://reme31.vercel.app/') && u !== 'https://reme31.vercel.app');
+  igual(ajenas.length, 0, 'Solo los servicios propios de REME pueden salir del archivo: ' + ajenas.join(', '));
   contiene(html, 'https://reme31.vercel.app/api/tasa-bcv', 'Endpoint de tasa BCV');
-  contiene(html, 'fetch(url', 'Consulta de la tasa BCV');
+  contiene(html, '/api/licencias', 'API de órdenes de licencia');
+  contiene(html, 'fetch(url', 'Consulta de servicios de REME');
 });
 
 prueba('El servicio de tasa BCV consulta fuentes oficiales, cachea y responde con CORS', async () => {

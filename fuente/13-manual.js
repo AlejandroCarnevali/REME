@@ -87,12 +87,15 @@ function vistaManual(estado, m){
     'navegador: el acceso protege la interfaz local, no sustituye un servidor de autenticación ni cifra el almacenamiento del equipo.</p>' +
     '<h4>Licencias y pago</h4>' +
     '<p>Cada <b>entidad/RIF</b> y <b>ejercicio de presentación</b> requiere una licencia de <b>USD 40</b>, o una ' +
-    '<b>suscripción de USD 90 por 3 ejercicios consecutivos</b> del mismo RIF (por ejemplo 2022, 2023 y 2024). La firma incluye el RIF y ' +
-    'los tres años exactos; no sirve para otro RIF ni para presentar un ejercicio fuera del bloque. Cada año incluye su comparativo inmediato. ' +
+    '<b>pack de USD 90 por 3 ejercicios consecutivos</b> del mismo RIF. En el pago en línea el pack arranca en el ejercicio de presentación ' +
+    '(2024 cubre 2024–2026); el código manual firmado puede fijar tres años consecutivos. La licencia incluye el RIF y los años exactos; no ' +
+    'sirve para otro RIF ni para presentar un ejercicio fuera del bloque. Cada año incluye su comparativo inmediato. ' +
     'Sin licencia se pueden descargar la plantilla, cargarla y <b>ver</b> el ajuste, los estados y las notas; quedan ' +
-    'bloqueadas la impresión y las descargas del resultado. El pago es manual y se conviene en bolívares a la tasa BCV. El autor emite un ' +
-    'código firmado (ECDSA P-256) que se activa en <b>Licencias</b>; el producto solo contiene la clave pública. La tasa BCV USD/VES se consulta ' +
-    'al abrir el sistema en el servicio de REME, se guarda para usar sin conexión y el administrador puede cargar una tasa manual de respaldo. ' +
+    'bloqueadas la impresión y las descargas del resultado. El pago en línea pide RIF, plan, método, banco emisor, últimos 6 dígitos de la ' +
+    'referencia y fecha; la orden queda en verificación y se consulta cada 10 segundos. El master recibe la alerta de Telegram y aprueba o ' +
+    'rechaza desde <b>/master/licencias</b>; al aprobar, la licencia se activa sin recargar. La tasa BCV USD/VES y el monto en Bs. quedan ' +
+    'congelados en la orden. El código manual firmado (ECDSA P-256) sigue disponible en el acordeón de soporte. La tasa BCV se consulta al ' +
+    'abrir el sistema en el servicio de REME, se guarda para usar sin conexión y el administrador puede cargar una tasa manual de respaldo. ' +
     'Es una protección offline: impide falsificar licencias sin la clave privada, pero un usuario técnico que modifique el HTML podría alterar ' +
     'la comprobación.</p>';
 

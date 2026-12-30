@@ -33,6 +33,7 @@ const piezas = {
   '/*__ACCESO__*/': '14-acceso.js',
   '/*__LICENCIAS__*/': '15-licencias.js',
   '/*__TASA_BCV__*/': '16-tasa-bcv.js',
+  '/*__ORDENES__*/': '17-licencias-ordenes.js',
   '/*__MANUAL__*/': '13-manual.js',
   '/*__EXPORTAR__*/': '05-exportar.js',
   '/*__APP__*/': '06-app.js'

@@ -234,6 +234,10 @@ function licenciaEsMaster(){
 }
 function licenciaActivaEntidad(estado){
   if (!estado) return null;
+  if (typeof remotoActivo === 'function'){
+    const remota = remotoActivo(estado);
+    if (remota) return remota;
+  }
   const rif = licenciaRif(estado.empresa ? estado.empresa.rif : '');
   const anio = licenciaAnioEntidad(estado);
   if (!rif || !anio) return null;
@@ -356,32 +360,42 @@ function vistaLicencias(estado, m){
     h += '<p class="ayuda">Su cuenta tiene la <b>credencial maestra firmada</b> de ' + escapar(MAESTRO_FIRMADO ? MAESTRO_FIRMADO.titular : 'Alejandro Carnevali') +
       '. No paga licencias y su sesión se conserva abierta en este equipo.</p>';
   } else if (activa){
-    const esSuscripcion = activa.tipo === 'SUSCRIPCION';
-    h += '<p><b>' + (esSuscripcion
-      ? 'Suscripción 3 períodos · ejercicios ' + escapar((activa.anios || []).join(', '))
-      : 'Ejercicio ' + escapar(String(activa.anio))) + ' · RIF ' + escapar(activa.rif) + '</b> habilitado.</p>' +
-      '<p class="ayuda">Licencia emitida el ' + escapar(activa.emitida || '—') +
-      ' por USD ' + Number(activa.montoUSD).toFixed(2) +
-      (Number(activa.tasaBCV) > 0 ? ' y Bs ' + fmt(Number(activa.bolivares) || 0) + ' a tasa BCV ' + fmt(Number(activa.tasaBCV) || 0) +
-        (activa.tasaFecha ? ' (' + escapar(activa.tasaFecha) + ')' : '') +
-        (activa.tasaFuente ? ' · ' + escapar(activa.tasaFuente) : '') : '') +
-      (esSuscripcion
-        ? '. La suscripción queda atada a este RIF y a esos tres ejercicios consecutivos; no sirve para presentar otro ejercicio ni otra empresa. El comparativo inmediato de cada ejercicio va incluido.</p>'
-        : '. El comparativo del ejercicio anterior queda incluido.</p>');
+    if (activa.remota){
+      h += '<p><b>Licencia activa por orden aprobada · ejercicios ' + escapar((activa.anios || [activa.anio]).join(', ')) +
+        ' · RIF ' + escapar(activa.rif) + '</b> habilitada.</p>' +
+        '<p class="ayuda">El pago de la orden ' + escapar(activa.order_id || '') + ' fue verificado. ' +
+        'La descarga, impresión y exportación de este ejercicio quedan habilitadas.</p>';
+    } else {
+      const esSuscripcion = activa.tipo === 'SUSCRIPCION';
+      h += '<p><b>' + (esSuscripcion
+        ? 'Suscripción 3 períodos · ejercicios ' + escapar((activa.anios || []).join(', '))
+        : 'Ejercicio ' + escapar(String(activa.anio))) + ' · RIF ' + escapar(activa.rif) + '</b> habilitado.</p>' +
+        '<p class="ayuda">Licencia emitida el ' + escapar(activa.emitida || '—') +
+        ' por USD ' + Number(activa.montoUSD).toFixed(2) +
+        (Number(activa.tasaBCV) > 0 ? ' y Bs ' + fmt(Number(activa.bolivares) || 0) + ' a tasa BCV ' + fmt(Number(activa.tasaBCV) || 0) +
+          (activa.tasaFecha ? ' (' + escapar((typeof fechaBonita === 'function') ? fechaBonita(activa.tasaFecha) : activa.tasaFecha) + ')' : '') +
+          (activa.tasaFuente ? ' · ' + escapar(activa.tasaFuente) : '') : '') +
+        (esSuscripcion
+          ? '. La suscripción queda atada a este RIF y a esos tres ejercicios consecutivos; no sirve para presentar otro ejercicio ni otra empresa. El comparativo inmediato de cada ejercicio va incluido.</p>'
+          : '. El comparativo del ejercicio anterior queda incluido.</p>');
+    }
   } else {
     h += '<p><b>La licencia del ejercicio ' + (anio || '—') + ' para el RIF ' + (rif || '—') + ' está pendiente.</b></p>' +
       '<p class="ayuda">Puede ver el ajuste, las notas y los estados sin pagar, y cargar o corregir la información. ' +
       'Para descargar, imprimir o exportar el resultado de este ejercicio se necesita una licencia anual ' +
       'o una suscripción de 3 ejercicios consecutivos para este mismo RIF.</p>' +
       licenciaPrecioHTML() +
-      '<p class="ayuda">Después del pago, el administrador emite un código firmado a este RIF y ejercicio, ' +
-      'o una suscripción de 3 períodos con los años ya fijados en la firma. ' +
-      'Péguelo abajo y actívelo. El código no se puede fabricar sin la clave privada del autor.</p>';
+      '<p class="ayuda">Después del pago, reporte el comprobante en el formulario de esta pantalla. ' +
+      'El master verificará el pago y activará automáticamente el ejercicio o los tres ejercicios.</p>';
   }
-  h += '<div class="separador"></div>' + licenciaFormularioActivacion();
   h += '</div></div>';
 
+  if (typeof vistaOrdenPagoHTML === 'function') h += vistaOrdenPagoHTML(e);
   if (typeof tasaBcvHTML === 'function') h += tasaBcvHTML();
+
+  h += '<details class="card"><summary style="cursor:pointer;padding:14px 18px;font-weight:700;color:var(--brand)">¿Tienes un código manual de soporte?</summary>' +
+    '<div class="cuerpo"><p class="ayuda">Use un código REME1 firmado para activar una licencia anual o una suscripción de 3 períodos sin pasar por la verificación de pago.</p>' +
+    licenciaFormularioActivacion() + '</div></details>';
 
   h += '<div class="card"><header><h3>Licencias guardadas</h3><div class="der">' + pill(String(LICENCIAS.length), 'info') + '</div></header><div class="cuerpo sin">';
   if (!LICENCIAS.length){
@@ -409,8 +423,10 @@ function vistaLicencias(estado, m){
       '<p><button class="btn primario" data-accion="maestro-activar">Activar credencial maestra</button></p>';
     h += '</div></div>';
   } else if (master){
+    const web = (typeof licenciasWebBase === 'function') ? licenciasWebBase() : 'https://reme31.vercel.app';
     h += '<div class="card"><header><h3>Credencial de maestro</h3><div class="der">' + pill('Activa', 'ok') + '</div></header><div class="cuerpo">' +
-      '<p class="ayuda">Esta cuenta es el <b>master firmado</b>. No paga licencias y su sesión se conserva abierta en este equipo.</p></div></div>';
+      '<p class="ayuda">Esta cuenta es el <b>master firmado</b>. No paga licencias y su sesión se conserva abierta en este equipo.</p>' +
+      '<p><a class="btn primario" href="' + escapar(web) + '/master/licencias" target="_blank" rel="noopener">Abrir panel Master de licencias</a></p></div></div>';
   }
   return h;
 }
