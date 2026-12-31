@@ -575,7 +575,7 @@ table.tbl select.inp.mini{max-width:150px;padding:4px 6px;font-size:11.5px;borde
    Motor de cálculo — independiente de la interfaz (probado con Node y en vm)
    ========================================================================== */
 
-const VERSION = '1.14.0';
+const VERSION = '1.15.0';
 const TOLERANCIA_CUADRE = 0.09;
 let _precisionRedondeo = 2;
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -4432,37 +4432,88 @@ function idEntidadNueva(){
   return 'e' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
 }
 
-function cargarCartera(){
+function espacioPrincipal(){
+  if (typeof accesoAsegurar === 'function') accesoAsegurar();
+  return (typeof ACCESO !== 'undefined' && ACCESO && ACCESO.espacio) ? String(ACCESO.espacio) : '';
+}
+function espacioActual(){
+  if (typeof accesoAsegurar === 'function') accesoAsegurar();
+  const u = (typeof accesoUsuarioActual === 'function') ? accesoUsuarioActual() : null;
+  return u ? String(u.workspace || '') : '';
+}
+function claveDeEspacio(base, espacio){
+  return espacio ? base + '.' + espacio : base;
+}
+function carteraClave(espacio){
+  return claveDeEspacio(CLAVE_CARTERA, espacio === undefined ? espacioActual() : espacio);
+}
+function carteraBlanca(){
+  return {v:2, activa:'e1', entidades:[{id:'e1', estado:estadoNuevo()}], bcv:bcvPorDefecto()};
+}
+function carteraSembrarBlanca(espacio){
+  if (!espacio) return;
   try {
-    const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem(CLAVE_CARTERA) : null;
-    if (raw){
-      const c = JSON.parse(raw);
-      if (c && Array.isArray(c.entidades) && c.entidades.length){
-        const entidades = c.entidades.filter(function(x){ return x && x.estado; })
-          .map(function(x){ return {id: String(x.id || idEntidadNueva()), estado: normalizarEstado(x.estado)}; });
-        if (entidades.length){
-          return {
-            v:2,
-            activa: entidades.some(function(x){ return x.id === c.activa; }) ? c.activa : entidades[0].id,
-            entidades: entidades,
-            bcv: Object.assign(bcvPorDefecto(), c.bcv || {})
-          };
+    if (typeof localStorage !== 'undefined') localStorage.setItem(claveDeEspacio(CLAVE_CARTERA, espacio), JSON.stringify(carteraBlanca()));
+  } catch (e) {}
+}
+function datosMigrarEspacio(espacio){
+  if (!espacio || typeof localStorage === 'undefined') return;
+  const pares = [
+    'ajuste31.cartera.v2',
+    'ajuste31.licencias.v1',
+    'ajuste31.maestro.v1',
+    'reme.licencia.orden.activa.v1',
+    'reme.licencia.entitlements.v1'
+  ];
+  try {
+    for (let i = 0; i < pares.length; i++){
+      const base = pares[i], destino = claveDeEspacio(base, espacio);
+      if (!localStorage.getItem(destino)){
+        const raw = localStorage.getItem(base);
+        if (raw) localStorage.setItem(destino, raw);
+      }
+    }
+  } catch (e) {}
+}
+
+function cargarCartera(){
+  const espacio = espacioActual();
+  const principal = espacioPrincipal();
+  const esPrincipal = !espacio || espacio === principal;
+  const claves = espacio ? [claveDeEspacio(CLAVE_CARTERA, espacio)] : [CLAVE_CARTERA];
+  for (let i = 0; i < claves.length; i++){
+    try {
+      const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem(claves[i]) : null;
+      if (raw){
+        const c = JSON.parse(raw);
+        if (c && Array.isArray(c.entidades) && c.entidades.length){
+          const entidades = c.entidades.filter(function(x){ return x && x.estado; })
+            .map(function(x){ return {id: String(x.id || idEntidadNueva()), estado: normalizarEstado(x.estado)}; });
+          if (entidades.length){
+            return {
+              v:2,
+              activa: entidades.some(function(x){ return x.id === c.activa; }) ? c.activa : entidades[0].id,
+              entidades: entidades,
+              bcv: Object.assign(bcvPorDefecto(), c.bcv || {})
+            };
+          }
         }
       }
-    }
-  } catch (e) { /* sigue */ }
+    } catch (e) { /* sigue */ }
+  }
 
-  try {
-    const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem('ajuste31.estado.v1') : null;
-    if (raw){
-      const est = normalizarEstado(JSON.parse(raw));
-      if (est && Array.isArray(est.cuentas)){
-        return {v:2, activa:'e1', entidades:[{id:'e1', estado:est}], bcv: bcvPorDefecto()};
+  if (esPrincipal){
+    try {
+      const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem('ajuste31.estado.v1') : null;
+      if (raw){
+        const est = normalizarEstado(JSON.parse(raw));
+        if (est && Array.isArray(est.cuentas)){
+          return {v:2, activa:'e1', entidades:[{id:'e1', estado:est}], bcv: bcvPorDefecto()};
+        }
       }
-    }
-  } catch (e) { /* sigue */ }
-
-  return {v:2, activa:'e1', entidades:[{id:'e1', estado:estadoDemo()}], bcv: bcvPorDefecto()};
+    } catch (e) { /* sigue */ }
+  }
+  return carteraBlanca();
 }
 
 function guardarCartera(){
@@ -4472,7 +4523,9 @@ function guardarCartera(){
     const act = entidadActiva();
     if (act && ESTADO) act.estado = ESTADO;
     if (typeof localStorage !== 'undefined'){
-      localStorage.setItem(CLAVE_CARTERA, JSON.stringify(CARTERA));
+      const espacio = espacioActual();
+      localStorage.setItem(claveDeEspacio(CLAVE_CARTERA, espacio), JSON.stringify(CARTERA));
+      if (!espacio || espacio === espacioPrincipal()) localStorage.setItem(CLAVE_CARTERA, JSON.stringify(CARTERA));
     }
   } catch (e) { /* sin cuota o modo privado */ }
 }
@@ -10225,6 +10278,7 @@ function accesoUsuarioDesdeDato(x, i){
     rol: ROLES_ACCESO[o.rol] ? o.rol : 'lector',
     activo: o.activo !== false,
     maestro: o.maestro === true,
+    workspace: String(o.workspace || ''),
     sal: String(o.sal || ''),
     clave: String(o.clave || ''),
     iteraciones: Number(o.iteraciones) || ACCESO_ITERACIONES,
@@ -10262,8 +10316,16 @@ function accesoCargar(){
     const admin = usuarios.filter(function(u){ return u.rol === 'admin'; })[0] || usuarios[0];
     admin.rol = 'admin'; admin.activo = true;
   }
+  const dueno = usuarios.filter(function(u){ return u.rol === 'admin'; })
+    .sort(function(a, b){ return String(a.creado).localeCompare(String(b.creado)); })[0] || usuarios[0];
+  const espacio = String(datos.espacio || dueno.workspace || dueno.id);
+  usuarios.forEach(function(u){
+    if (!u.workspace) u.workspace = (u.id === dueno.id) ? espacio : u.id;
+  });
+  if (typeof datosMigrarEspacio === 'function') datosMigrarEspacio(espacio);
   return {
     v:1,
+    espacio:espacio,
     usuarios:usuarios,
     auditoria:Array.isArray(datos.auditoria) ? datos.auditoria.slice(-200) : []
   };
@@ -10282,7 +10344,7 @@ function accesoGuardar(){
 function accesoPublico(u){
   if (!u) return null;
   return {id:u.id, nombre:u.nombre, apellidos:u.apellidos || '', usuario:u.usuario, rol:u.rol, activo:u.activo,
-    maestro:u.maestro, creado:u.creado, ultimoAcceso:u.ultimoAcceso};
+    maestro:u.maestro, workspace:u.workspace || '', creado:u.creado, ultimoAcceso:u.ultimoAcceso};
 }
 
 function accesoUsuarioActual(){
@@ -10385,6 +10447,7 @@ function accesoIniciarSesion(u){
   u.ultimoAcceso = new Date().toISOString();
   u.intentos = [];
   accesoAbrirSesion(u);
+  if (typeof recargarDatosSesion === 'function') recargarDatosSesion();
 }
 
 function accesoLogin(usuario, clave){
@@ -10433,10 +10496,13 @@ function accesoInstalar(datos){
   const u = {
     id:'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
     nombre:nombre, apellidos:apellidos, usuario:usuario, rol:'admin', activo:true, maestro:false,
-    sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
+    workspace:'', sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
     iteraciones:ACCESO_ITERACIONES, version:1, creado:new Date().toISOString(),
     ultimoAcceso:'', intentos:[]
   };
+  u.workspace = u.id;
+  ACCESO.espacio = u.id;
+  if (typeof datosMigrarEspacio === 'function') datosMigrarEspacio(u.workspace);
   ACCESO.usuarios.push(u);
   accesoIniciarSesion(u);
   accesoRegistrar('Creó la cuenta administradora', u.usuario, u);
@@ -10473,10 +10539,12 @@ function accesoRegistrarPublico(datos){
   const u = {
     id:'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
     nombre:nombre, apellidos:apellidos, usuario:usuario, rol:'contador', activo:true, maestro:false,
-    sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
+    workspace:'', sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
     iteraciones:ACCESO_ITERACIONES, version:1, creado:new Date().toISOString(),
     ultimoAcceso:'', intentos:[]
   };
+  u.workspace = u.id;
+  if (typeof carteraSembrarBlanca === 'function') carteraSembrarBlanca(u.workspace);
   ACCESO.usuarios.push(u);
   accesoIniciarSesion(u);
   accesoRegistrar('Se registró como contador', u.usuario, u);
@@ -10551,6 +10619,7 @@ function accesoAuditoria(limite){
 function accesoCrearUsuario(datos){
   accesoAsegurar();
   if (!accesoPuede('usuarios')) return {ok:false, error:'Solo un administrador puede crear usuarios.'};
+  const actor = accesoActual();
   datos = datos || {};
   const nombre = String(datos.nombre || '').trim();
   const apellidos = String(datos.apellidos || '').trim();
@@ -10570,10 +10639,13 @@ function accesoCrearUsuario(datos){
   const u = {
     id:'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
     nombre:nombre, apellidos:apellidos, usuario:usuario, rol:rol, activo:true, maestro:false,
+    workspace:'',
     sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
     iteraciones:ACCESO_ITERACIONES, version:1, creado:new Date().toISOString(),
     ultimoAcceso:'', intentos:[]
   };
+  u.workspace = u.id;
+  if (typeof carteraSembrarBlanca === 'function') carteraSembrarBlanca(u.workspace);
   ACCESO.usuarios.push(u);
   accesoRegistrar('Creó un usuario', u.usuario + ' · ' + ROLES_ACCESO[rol].nombre);
   accesoGuardar();
@@ -11055,6 +11127,9 @@ var LICENCIAS_INVALIDAS = 0;
 var MAESTRO_FIRMADO = null;
 var LICENCIA_AVISO = '';
 var LICENCIA_AVISO_TIPO = 'error';
+function licenciaClave(base){
+  return (typeof claveDeEspacio === 'function') ? claveDeEspacio(base, (typeof espacioActual === 'function') ? espacioActual() : '') : base;
+}
 var LICENCIA_ACCIONES_SALIDA = ['exportar-xlsx', 'exportar-ajustado', 'exportar-word', 'flujo-xlsx',
   'imprimir', 'cartera-exportar', 'cartera-exportar-todo'];
 
@@ -11207,7 +11282,7 @@ function licenciaLeerCodigos(){
   try {
     const local = accesoAlmacenLocal();
     if (!local) return [];
-    const raw = local.getItem(CLAVE_LICENCIAS);
+    const raw = local.getItem(licenciaClave(CLAVE_LICENCIAS));
     if (!raw) return [];
     const lista = JSON.parse(raw);
     return Array.isArray(lista) ? lista.filter(function(x){ return typeof x === 'string'; }) : [];
@@ -11216,14 +11291,14 @@ function licenciaLeerCodigos(){
 function licenciaGuardarCodigos(codigos){
   try {
     const local = accesoAlmacenLocal();
-    if (local) local.setItem(CLAVE_LICENCIAS, JSON.stringify(codigos));
+    if (local) local.setItem(licenciaClave(CLAVE_LICENCIAS), JSON.stringify(codigos));
   } catch (e) {}
 }
 function licenciaLeerMaestro(){
   try {
     const local = accesoAlmacenLocal();
     if (!local) return {estado:null, invalido:false};
-    const raw = local.getItem(CLAVE_MAESTRO_FIRMADO);
+    const raw = local.getItem(licenciaClave(CLAVE_MAESTRO_FIRMADO));
     if (!raw) return {estado:null, invalido:false};
     const store = JSON.parse(raw);
     if (!store || typeof store.code !== 'string' || !store.usuarioId) return {estado:null, invalido:true};
@@ -11259,7 +11334,7 @@ function licenciaIniciar(){
   const m = licenciaLeerMaestro();
   MAESTRO_FIRMADO = m.estado;
   if (m.invalido) {
-    try { const local = accesoAlmacenLocal(); if (local) local.removeItem(CLAVE_MAESTRO_FIRMADO); } catch (e) {}
+    try { const local = accesoAlmacenLocal(); if (local) local.removeItem(licenciaClave(CLAVE_MAESTRO_FIRMADO)); } catch (e) {}
   }
   if (typeof accesoAplicarMaestroFirmado === 'function'){
     accesoAplicarMaestroFirmado(MAESTRO_FIRMADO ? MAESTRO_FIRMADO.usuarioId : null);
@@ -11344,7 +11419,7 @@ function maestroActivar(codigo){
   try {
     const local = accesoAlmacenLocal();
     if (!local) return {ok:false, error:'Este navegador no permite guardar la credencial maestra.'};
-    local.setItem(CLAVE_MAESTRO_FIRMADO, JSON.stringify(store));
+    local.setItem(licenciaClave(CLAVE_MAESTRO_FIRMADO), JSON.stringify(store));
   } catch (e) { return {ok:false, error:'No se pudo guardar la credencial maestra.'}; }
   MAESTRO_FIRMADO = {payload:v.payload, code:store.code, usuarioId:u.id, usuario:u.usuario,
     titular:v.payload.titular || u.nombre || 'Alejandro Carnevali'};
@@ -11816,9 +11891,12 @@ function apiLicencias(ruta, opciones){
     });
   });
 }
+function ordenClave(base){
+  return (typeof claveDeEspacio === 'function') ? claveDeEspacio(base, (typeof espacioActual === 'function') ? espacioActual() : '') : base;
+}
 function ordenLeerActiva(){
   try {
-    const raw = localStorage.getItem(LIC_ORDEN_CLAVE);
+    const raw = localStorage.getItem(ordenClave(LIC_ORDEN_CLAVE));
     if (!raw) return null;
     const d = JSON.parse(raw);
     return d && d.id ? d : null;
@@ -11826,19 +11904,19 @@ function ordenLeerActiva(){
 }
 function ordenGuardarActiva(){
   try {
-    if (LIC_ORDEN_ACTIVA) localStorage.setItem(LIC_ORDEN_CLAVE, JSON.stringify(LIC_ORDEN_ACTIVA));
-    else localStorage.removeItem(LIC_ORDEN_CLAVE);
+    if (LIC_ORDEN_ACTIVA) localStorage.setItem(ordenClave(LIC_ORDEN_CLAVE), JSON.stringify(LIC_ORDEN_ACTIVA));
+    else localStorage.removeItem(ordenClave(LIC_ORDEN_CLAVE));
   } catch (e) {}
 }
 function ordenCargarEntitlementsCache(){
   try {
-    const raw = localStorage.getItem(LIC_ORDEN_ENT_CLAVE);
+    const raw = localStorage.getItem(ordenClave(LIC_ORDEN_ENT_CLAVE));
     const lista = raw ? JSON.parse(raw) : [];
     LIC_ORDEN_ENTITLEMENTS = Array.isArray(lista) ? lista.filter(function(x){ return x && x.rif && x.fiscal_year; }) : [];
   } catch (e) { LIC_ORDEN_ENTITLEMENTS = []; }
 }
 function ordenGuardarEntitlements(){
-  try { localStorage.setItem(LIC_ORDEN_ENT_CLAVE, JSON.stringify(LIC_ORDEN_ENTITLEMENTS.slice(0, 300))); } catch (e) {}
+  try { localStorage.setItem(ordenClave(LIC_ORDEN_ENT_CLAVE), JSON.stringify(LIC_ORDEN_ENTITLEMENTS.slice(0, 300))); } catch (e) {}
 }
 function ordenPuedeRenderizar(){
   return !(typeof sesionActiva === 'function' && !sesionActiva());
@@ -11951,6 +12029,18 @@ function ordenesLicenciaIniciar(){
   ordenCargarConfig();
   ordenCargarEntitlements();
   ordenIniciarPollSiPendiente();
+}
+function ordenesRecargarSesion(){
+  ordenDetenerPoll();
+  LIC_ORDEN_ACTIVA = ordenLeerActiva();
+  ordenCargarEntitlementsCache();
+  LIC_ORDEN_PLAN = 'single_year';
+  LIC_ORDEN_ANIO = 0;
+  LICENCIA_AVISO = '';
+  if (typeof fetch === 'function'){
+    ordenCargarEntitlements();
+    ordenIniciarPollSiPendiente();
+  }
 }
 function ordenEnviarReporte(){
   if (LIC_ORDEN_EN_CURSO) return Promise.resolve();
@@ -12332,9 +12422,10 @@ function vistaManual(estado, m){
     '<li>Opcional: una copia del archivo <span class="mono">MANUAL.md</span> para imprimir o compartir la guía completa.</li>' +
     '</ul>';
   h += '<p>La primera vez que abre el archivo, cree la <b>cuenta administradora</b>. El perfil <b>master</b> no se hereda: se activa con ' +
-    'una credencial firmada por el autor. Después, el sistema arranca con el ' +
-    '<b>caso demostración</b> (Comercializadora Andina, 2017–2020) para que pueda recorrer todas las pantallas sin cargar datos. ' +
-    'Para trabajar con datos reales use <b>Cartera y carga masiva → Empezar en blanco</b> o <b>Nueva entidad</b>.</p>';
+    'una credencial firmada por el autor. Cada cuenta nueva arranca con una <b>cartera limpia</b>: una entidad en blanco, sin empresas, ' +
+    'licencias, credencial maestra ni pedidos de otras cuentas. La cuenta administradora original conserva su cartera. ' +
+    'Para ver el ejemplo use <b>Restaurar caso demostración</b> (Comercializadora Andina, 2017–2020); para trabajar con datos reales use ' +
+    '<b>Cartera y carga masiva → Empezar en blanco</b> o <b>Nueva entidad</b>.</p>';
   h += '<div class="nota"><b>Dónde quedan los datos.</b> En el <span class="mono">localStorage</span> del navegador donde abre el archivo. ' +
     'Si borra los datos del sitio, cambia de navegador o de equipo, el trabajo no viaja solo: use <b>Exportar JSON</b> y luego <b>Importar JSON</b>. ' +
     'El respaldo JSON es la copia de seguridad recomendada antes de cualquier cambio grande.</div>';
@@ -13242,6 +13333,16 @@ function cargarEstado(){
 
 function guardarEstado(){
   guardarCartera();
+}
+
+function recargarDatosSesion(){
+  CARTERA = null;
+  ESTADO = cargarEstado();
+  MODELO = calcular(ESTADO);
+  if (typeof licenciaIniciar === 'function') licenciaIniciar();
+  if (typeof ordenesRecargarSesion === 'function') ordenesRecargarSesion();
+  if (typeof LICENCIA_AVISO !== 'undefined') LICENCIA_AVISO = '';
+  if (typeof TAB !== 'undefined') TAB = 'panel';
 }
 
 function selectorEntidad(){

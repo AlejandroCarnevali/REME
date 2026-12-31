@@ -90,6 +90,23 @@ section .sub{color:var(--tenue);margin:0 0 34px;max-width:66ch}
 .etiquetas{display:flex;flex-wrap:wrap;gap:6px;margin:15px 0 0}
 .etiquetas span{background:var(--area-suave,var(--primario-50));border-radius:999px;padding:4px 9px;font-size:11.2px;font-weight:650;color:var(--area,var(--primario-600));line-height:1.35}
 
+/* ------------------------------------------------------------ precios */
+.precios{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
+.precio{background:#fff;border:1px solid var(--linea);border-radius:var(--radio);padding:22px;box-shadow:var(--sombra);display:flex;flex-direction:column}
+.precio--destacado{border-color:#d8c08a;background:linear-gradient(180deg,#fffdf7,#fff9ec)}
+.precio__etiqueta{display:inline-flex;align-self:flex-start;background:var(--primario-50);color:var(--primario-600);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:750;letter-spacing:.04em;text-transform:uppercase}
+.precio--destacado .precio__etiqueta{background:var(--oro-50);color:#7a5a18}
+.precio h3{margin:14px 0 4px;font-size:18px;color:var(--tinta)}
+.precio__valor{font-size:33px;line-height:1.05;font-weight:800;letter-spacing:-.03em;color:var(--primario);margin:8px 0 10px}
+.precio--destacado .precio__valor{color:var(--oro)}
+.precio__valor small{font-size:12px;font-weight:600;letter-spacing:0;color:var(--tenue);margin-left:4px}
+.precio p{margin:0 0 12px;color:var(--tenue);font-size:14px;line-height:1.5}
+.precio ul{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:7px;font-size:13px;color:var(--tenue)}
+.precio li{position:relative;padding-left:20px}
+.precio li::before{content:"✓";position:absolute;left:0;color:var(--teal);font-weight:800}
+.precio .btn{margin-top:auto;align-self:flex-start}
+.precios__nota{margin:18px 0 0;color:var(--tenue);font-size:12.6px;line-height:1.55;max-width:88ch}
+
 /* ------------------------------------------------------------ problema / solución */
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:stretch}
 .bloque{background:#fff;border:1px solid var(--linea);border-radius:20px;padding:26px 28px;box-shadow:var(--sombra)}
@@ -192,7 +209,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-con
   .rejilla{grid-template-columns:repeat(2,1fr)}
 }
 @media (max-width:900px){
-  .hero__in,.duo,.galeria,.privacidad,.contacto,.rejilla{grid-template-columns:1fr}
+  .hero__in,.duo,.galeria,.privacidad,.contacto,.rejilla,.precios{grid-template-columns:1fr}
   .nav__links{display:none}
   .privacidad{padding:30px 24px}
   .contacto{padding:30px 24px}
@@ -228,6 +245,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-con
     <nav class="nav__links" aria-label="Secciones principales">
       <a href="#beneficios">Qué resuelve</a>
       <a href="#flujo">Flujo</a>
+      <a href="#precios">Precios</a>
       <a href="#pantallas">Pantallas</a>
       <a href="#datos">Datos</a>
       <a href="#contacto">Contacto</a>
@@ -381,6 +399,53 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-con
     </div>
   </section>
 
+  <section id="precios">
+    <div class="wrap">
+      <span class="kicker">Precios</span>
+      <h2>Empiece con un año de prueba. Pague solo el ejercicio que necesite.</h2>
+      <p class="sub">Los precios son por entidad/RIF y ejercicio. La prueba gratuita de 1 año es una sola vez por usuario y RIF.</p>
+      <div class="precios">
+        <article class="precio">
+          <span class="precio__etiqueta">Prueba gratuita</span>
+          <h3>1 año de prueba</h3>
+          <div class="precio__valor">USD 0 <small>sin pago</small></div>
+          <p>Un ejercicio y su comparativo inmediato. Activación inmediata, sin pago ni aprobación.</p>
+          <ul>
+            <li>Una vez por usuario y RIF</li>
+            <li>Un ejercicio con su comparativo</li>
+            <li>Descarga, impresión y exportación habilitadas</li>
+          </ul>
+          <a class="btn btn--primario" href="reme.html">Probar gratis</a>
+        </article>
+        <article class="precio precio--destacado">
+          <span class="precio__etiqueta">Por ejercicio</span>
+          <h3>Licencia anual</h3>
+          <div class="precio__valor">USD 40 <small>por año</small></div>
+          <p>Un RIF y un ejercicio de presentación. Incluye el comparativo inmediato.</p>
+          <ul>
+            <li>Válida para un RIF y un ejercicio</li>
+            <li>Comparativo inmediato incluido</li>
+            <li>Pago con comprobante y aprobación del master</li>
+          </ul>
+          <a class="btn btn--primario" href="reme.html">Comprar en REME</a>
+        </article>
+        <article class="precio">
+          <span class="precio__etiqueta">Ahorra USD 30</span>
+          <h3>Pack 3 ejercicios</h3>
+          <div class="precio__valor">USD 90 <small>los 3</small></div>
+          <p>Tres ejercicios consecutivos del mismo RIF, desde el año que usted elija.</p>
+          <ul>
+            <li>Tres ejercicios consecutivos</li>
+            <li>Desde el año que elija (por ejemplo 2022–2024)</li>
+            <li>Comparativo inmediato de cada ejercicio</li>
+          </ul>
+          <a class="btn btn--primario" href="reme.html">Elegir el pack</a>
+        </article>
+      </div>
+      <p class="precios__nota">Pagos en bolívares a la <b>tasa BCV del día</b>. La tasa y el monto exacto en Bs. se congelan al reportar el pago. Pago Móvil o transferencia; el master verifica el comprobante y activa el ejercicio o los tres ejercicios. Los precios son por entidad/RIF y ejercicio; no se reutilizan para otro RIF ni para otro año.</p>
+    </div>
+  </section>
+
   <section id="pantallas">
     <div class="wrap">
       <span class="kicker">Pantallas</span>
@@ -413,11 +478,11 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-con
         <div>
           <span class="kicker">Datos y privacidad</span>
           <h2>Sus estados no tienen que salir de su equipo.</h2>
-          <p>REME es un archivo HTML autocontenido. No necesita cuentas, nube ni instalación. El trabajo se guarda en el navegador y se respalda en un JSON que usted controla.</p>
-          <p class="privacidad__pie">El INPC se carga desde el archivo .xls/.xlsx que publica el BCV; no hay servicio local ni conexión automática.</p>
+          <p>REME es un archivo HTML autocontenido. Cada cuenta guarda su cartera en este navegador; las cuentas son locales y no se envían a un servidor. El pago en línea es opcional y solo usa el RIF, el plan y el comprobante para activar la licencia.</p>
+          <p class="privacidad__pie">El INPC se carga desde el archivo .xls/.xlsx que publica el BCV. La tasa BCV se consulta al abrir el sistema y se guarda para trabajar sin conexión.</p>
         </div>
         <div class="privacidad__rejilla">
-          <div class="privacidad__item"><b>100 % local</b><span>Los datos quedan en el almacenamiento del navegador donde abre el archivo.</span></div>
+          <div class="privacidad__item"><b>100 % local</b><span>La cartera de cada cuenta queda en el almacenamiento del navegador donde abre el archivo.</span></div>
           <div class="privacidad__item"><b>Sin nube obligatoria</b><span>Trabaja sin conexión. El respaldo JSON viaja con usted.</span></div>
           <div class="privacidad__item"><b>INPC validado</b><span>Serie del archivo BCV contra anclas conocidas; si no coincide, no se aplica.</span></div>
           <div class="privacidad__item"><b>Exportación propia</b><span>XLSX, PDF, Word y JSON generados por el propio sistema, sin librerías externas.</span></div>

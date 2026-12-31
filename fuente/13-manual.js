@@ -69,9 +69,10 @@ function vistaManual(estado, m){
     '<li>Opcional: una copia del archivo <span class="mono">MANUAL.md</span> para imprimir o compartir la guía completa.</li>' +
     '</ul>';
   h += '<p>La primera vez que abre el archivo, cree la <b>cuenta administradora</b>. El perfil <b>master</b> no se hereda: se activa con ' +
-    'una credencial firmada por el autor. Después, el sistema arranca con el ' +
-    '<b>caso demostración</b> (Comercializadora Andina, 2017–2020) para que pueda recorrer todas las pantallas sin cargar datos. ' +
-    'Para trabajar con datos reales use <b>Cartera y carga masiva → Empezar en blanco</b> o <b>Nueva entidad</b>.</p>';
+    'una credencial firmada por el autor. Cada cuenta nueva arranca con una <b>cartera limpia</b>: una entidad en blanco, sin empresas, ' +
+    'licencias, credencial maestra ni pedidos de otras cuentas. La cuenta administradora original conserva su cartera. ' +
+    'Para ver el ejemplo use <b>Restaurar caso demostración</b> (Comercializadora Andina, 2017–2020); para trabajar con datos reales use ' +
+    '<b>Cartera y carga masiva → Empezar en blanco</b> o <b>Nueva entidad</b>.</p>';
   h += '<div class="nota"><b>Dónde quedan los datos.</b> En el <span class="mono">localStorage</span> del navegador donde abre el archivo. ' +
     'Si borra los datos del sitio, cambia de navegador o de equipo, el trabajo no viaja solo: use <b>Exportar JSON</b> y luego <b>Importar JSON</b>. ' +
     'El respaldo JSON es la copia de seguridad recomendada antes de cualquier cambio grande.</div>';

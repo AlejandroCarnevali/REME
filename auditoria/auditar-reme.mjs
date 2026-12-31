@@ -225,6 +225,10 @@ prueba('El primer acceso crea una cuenta administradora, no un master automátic
   igual(A.accesoActual().maestro, false, 'El primer usuario no debe ser master automático');
   igual(A.accesoActual().rol, 'admin', 'Debe ser administrador');
   igual(A.accesoPuede('usuarios'), true, 'Debe poder administrar usuarios');
+  const limpia = A.getCartera();
+  igual(limpia.entidades.length, 1, 'El primer usuario debe tener una sola entidad');
+  igual(limpia.entidades[0].estado.empresa.nombre, '', 'La cartera del primer usuario debe estar limpia');
+  A.setCartera({v:2, activa:'e1', entidades:[{id:'e1', estado:A.estadoDemo()}], bcv:{}});
   A.render();
   contiene(app.innerHTML, 'Acceso y usuarios', 'Debe mostrar el menú de acceso');
 });
@@ -346,6 +350,24 @@ prueba('Se crean usuarios con roles distintos y sin duplicados', () => {
   afirmar(A.accesoListar().every(u => !('clave' in u) && !('sal' in u)), 'No debe exponer hashes ni sales');
 });
 
+prueba('Los usuarios nuevos no heredan la cartera, licencias ni pedidos del administrador', () => {
+  A.accesoSalir();
+  const ingreso = A.accesoLogin('contador@auditoria.local', 'Contador123');
+  afirmar(ingreso.ok, 'No se pudo entrar como contador: ' + ingreso.error);
+  const c = A.getCartera();
+  igual(c.entidades.length, 1, 'Una entidad inicial');
+  igual(c.entidades[0].estado.empresa.nombre, '', 'La cartera del contador debe estar limpia');
+  noContiene(JSON.stringify(c), 'Comercializadora Andina', 'No debe heredar la cartera del administrador');
+  igual(A.licenciaEstado().licencias.length, 0, 'No debe heredar licencias');
+  igual(A.licenciaEsMaster(), false, 'No debe heredar el master');
+  afirmar(A.ordenes && A.ordenes.activo() === null, 'No debe heredar un pedido activo');
+  A.accesoSalir();
+  const admin = A.accesoLogin(ADMIN_USUARIO, ADMIN_CLAVE);
+  afirmar(admin.ok, 'No se pudo volver al administrador: ' + admin.error);
+  contiene(JSON.stringify(A.getCartera()), 'Comercializadora Andina', 'La cartera del administrador debe conservarse');
+  afirmar(A.licenciaEsMaster(), 'El master del administrador debe conservarse');
+});
+
 prueba('El registro público crea una cuenta Contador y no la convierte en master', () => {
   A.accesoSalir();
   const correoMalo = A.acceso.registrar({ nombre:'Cliente', apellidos:'Prueba', usuario:'cliente.local',
@@ -362,9 +384,16 @@ prueba('El registro público crea una cuenta Contador y no la convierte en maste
   igual(A.accesoActual().apellidos, 'Prueba', 'Apellidos guardados');
   igual(A.accesoActual().maestro, false, 'El registro no puede ser master');
   igual(A.accesoPuede('usuarios'), false, 'El registro no administra usuarios');
+  const propia = A.getCartera();
+  igual(propia.entidades.length, 1, 'Una entidad inicial para el registro');
+  igual(propia.entidades[0].estado.empresa.nombre, '', 'La cartera del registro debe estar limpia');
+  noContiene(JSON.stringify(propia), 'Comercializadora Andina', 'El registro no debe ver empresas del administrador');
+  igual(A.licenciaEstado().licencias.length, 0, 'El registro no debe heredar licencias');
+  afirmar(A.ordenes && A.ordenes.activo() === null, 'El registro no debe heredar pedidos');
   A.accesoSalir();
   const admin = A.accesoLogin(ADMIN_USUARIO, ADMIN_CLAVE);
   afirmar(admin.ok, 'No se pudo volver a la cuenta administradora: ' + admin.error);
+  contiene(JSON.stringify(A.getCartera()), 'Comercializadora Andina', 'La cartera del administrador debe conservarse');
 });
 
 prueba('El perfil de consulta no puede editar ni administrar usuarios', () => {
@@ -871,7 +900,8 @@ prueba('Acción: restaurar la demostración', () => {
 prueba('Persistencia en localStorage', () => {
   A.setEstado(A.estadoDemo());
   A.accion('cta-saldo', fakeEl({ 'data-id': 'c1101', 'data-anio': '2020' }, '123'));
-  const guardado = JSON.parse(almacen.get('ajuste31.cartera.v2'));
+  const espacio = A.accesoActual() ? A.accesoActual().workspace : '';
+  const guardado = JSON.parse(almacen.get('ajuste31.cartera.v2.' + espacio));
   const activa = guardado.entidades.filter(e => e.id === guardado.activa)[0];
   igualNum(activa.estado.cuentas.filter(c => c.id === 'c1101')[0].saldos[2020], 123, 'saldo guardado');
 });

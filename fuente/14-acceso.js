@@ -290,6 +290,7 @@ function accesoUsuarioDesdeDato(x, i){
     rol: ROLES_ACCESO[o.rol] ? o.rol : 'lector',
     activo: o.activo !== false,
     maestro: o.maestro === true,
+    workspace: String(o.workspace || ''),
     sal: String(o.sal || ''),
     clave: String(o.clave || ''),
     iteraciones: Number(o.iteraciones) || ACCESO_ITERACIONES,
@@ -327,8 +328,16 @@ function accesoCargar(){
     const admin = usuarios.filter(function(u){ return u.rol === 'admin'; })[0] || usuarios[0];
     admin.rol = 'admin'; admin.activo = true;
   }
+  const dueno = usuarios.filter(function(u){ return u.rol === 'admin'; })
+    .sort(function(a, b){ return String(a.creado).localeCompare(String(b.creado)); })[0] || usuarios[0];
+  const espacio = String(datos.espacio || dueno.workspace || dueno.id);
+  usuarios.forEach(function(u){
+    if (!u.workspace) u.workspace = (u.id === dueno.id) ? espacio : u.id;
+  });
+  if (typeof datosMigrarEspacio === 'function') datosMigrarEspacio(espacio);
   return {
     v:1,
+    espacio:espacio,
     usuarios:usuarios,
     auditoria:Array.isArray(datos.auditoria) ? datos.auditoria.slice(-200) : []
   };
@@ -347,7 +356,7 @@ function accesoGuardar(){
 function accesoPublico(u){
   if (!u) return null;
   return {id:u.id, nombre:u.nombre, apellidos:u.apellidos || '', usuario:u.usuario, rol:u.rol, activo:u.activo,
-    maestro:u.maestro, creado:u.creado, ultimoAcceso:u.ultimoAcceso};
+    maestro:u.maestro, workspace:u.workspace || '', creado:u.creado, ultimoAcceso:u.ultimoAcceso};
 }
 
 function accesoUsuarioActual(){
@@ -450,6 +459,7 @@ function accesoIniciarSesion(u){
   u.ultimoAcceso = new Date().toISOString();
   u.intentos = [];
   accesoAbrirSesion(u);
+  if (typeof recargarDatosSesion === 'function') recargarDatosSesion();
 }
 
 function accesoLogin(usuario, clave){
@@ -498,10 +508,13 @@ function accesoInstalar(datos){
   const u = {
     id:'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
     nombre:nombre, apellidos:apellidos, usuario:usuario, rol:'admin', activo:true, maestro:false,
-    sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
+    workspace:'', sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
     iteraciones:ACCESO_ITERACIONES, version:1, creado:new Date().toISOString(),
     ultimoAcceso:'', intentos:[]
   };
+  u.workspace = u.id;
+  ACCESO.espacio = u.id;
+  if (typeof datosMigrarEspacio === 'function') datosMigrarEspacio(u.workspace);
   ACCESO.usuarios.push(u);
   accesoIniciarSesion(u);
   accesoRegistrar('Creó la cuenta administradora', u.usuario, u);
@@ -538,10 +551,12 @@ function accesoRegistrarPublico(datos){
   const u = {
     id:'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
     nombre:nombre, apellidos:apellidos, usuario:usuario, rol:'contador', activo:true, maestro:false,
-    sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
+    workspace:'', sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
     iteraciones:ACCESO_ITERACIONES, version:1, creado:new Date().toISOString(),
     ultimoAcceso:'', intentos:[]
   };
+  u.workspace = u.id;
+  if (typeof carteraSembrarBlanca === 'function') carteraSembrarBlanca(u.workspace);
   ACCESO.usuarios.push(u);
   accesoIniciarSesion(u);
   accesoRegistrar('Se registró como contador', u.usuario, u);
@@ -616,6 +631,7 @@ function accesoAuditoria(limite){
 function accesoCrearUsuario(datos){
   accesoAsegurar();
   if (!accesoPuede('usuarios')) return {ok:false, error:'Solo un administrador puede crear usuarios.'};
+  const actor = accesoActual();
   datos = datos || {};
   const nombre = String(datos.nombre || '').trim();
   const apellidos = String(datos.apellidos || '').trim();
@@ -635,10 +651,13 @@ function accesoCrearUsuario(datos){
   const u = {
     id:'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
     nombre:nombre, apellidos:apellidos, usuario:usuario, rol:rol, activo:true, maestro:false,
+    workspace:'',
     sal:sal, clave:accesoHashClave(datos.clave, sal, ACCESO_ITERACIONES),
     iteraciones:ACCESO_ITERACIONES, version:1, creado:new Date().toISOString(),
     ultimoAcceso:'', intentos:[]
   };
+  u.workspace = u.id;
+  if (typeof carteraSembrarBlanca === 'function') carteraSembrarBlanca(u.workspace);
   ACCESO.usuarios.push(u);
   accesoRegistrar('Creó un usuario', u.usuario + ' · ' + ROLES_ACCESO[rol].nombre);
   accesoGuardar();

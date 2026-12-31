@@ -77,10 +77,10 @@ prueba('Identidad visual REME en cabecera y héroe', () => {
 });
 
 prueba('Navegación, secciones y acceso al sistema', () => {
-  for (const id of ['inicio', 'beneficios', 'flujo', 'pantallas', 'datos', 'contacto']) {
+  for (const id of ['inicio', 'beneficios', 'flujo', 'precios', 'pantallas', 'datos', 'contacto']) {
     contiene(html, 'id="' + id + '"', 'Sección ' + id);
   }
-  for (const enlace of ['#beneficios', '#flujo', '#pantallas', '#datos', '#contacto']) {
+  for (const enlace of ['#beneficios', '#flujo', '#precios', '#pantallas', '#datos', '#contacto']) {
     contiene(html, 'href="' + enlace + '"', 'Enlace de navegación ' + enlace);
   }
   const app = join(RAIZ, 'reme.html');
@@ -100,6 +100,21 @@ prueba('El contenido explica REME, las tres fases y el informe', () => {
   }
   contiene(html, 'Tres fases, un solo cuadre.', 'Titular del flujo');
   contiene(html, 'El REME deja de ser una', 'Explicación del REME');
+});
+
+prueba('La sección de precios publica la prueba gratuita, USD 40 y el pack de USD 90', () => {
+  contiene(html, 'id="precios"', 'Sección de precios');
+  contiene(html, 'Prueba gratuita', 'Prueba gratuita');
+  contiene(html, '1 año de prueba', 'Año de prueba');
+  contiene(html, 'USD 0', 'Prueba sin costo');
+  contiene(html, 'USD 40', 'Licencia anual');
+  contiene(html, 'USD 90', 'Pack de 3 ejercicios');
+  contiene(html, 'Ahorra USD 30', 'Ahorro del pack');
+  contiene(html, 'Tres ejercicios consecutivos', 'Condición del pack');
+  contiene(html, 'desde el año que usted elija', 'Año de inicio libre');
+  contiene(html, 'tasa BCV del día', 'Tasa BCV');
+  contiene(html, 'Pago Móvil o transferencia', 'Medios de pago');
+  contiene(html, 'no se reutilizan para otro RIF ni para otro año', 'Restricción por RIF y año');
 });
 
 prueba('Las capturas son locales, existen y tienen texto alternativo', () => {

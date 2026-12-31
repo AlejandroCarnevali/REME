@@ -19,6 +19,16 @@ function guardarEstado(){
   guardarCartera();
 }
 
+function recargarDatosSesion(){
+  CARTERA = null;
+  ESTADO = cargarEstado();
+  MODELO = calcular(ESTADO);
+  if (typeof licenciaIniciar === 'function') licenciaIniciar();
+  if (typeof ordenesRecargarSesion === 'function') ordenesRecargarSesion();
+  if (typeof LICENCIA_AVISO !== 'undefined') LICENCIA_AVISO = '';
+  if (typeof TAB !== 'undefined') TAB = 'panel';
+}
+
 function selectorEntidad(){
   if (!CARTERA || CARTERA.entidades.length < 2) return '';
   return '<select class="sel-entidad" data-k="sel-entidad" data-accion="entidad-activa" title="Cambiar de entidad">' +

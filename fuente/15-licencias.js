@@ -14,6 +14,9 @@ var LICENCIAS_INVALIDAS = 0;
 var MAESTRO_FIRMADO = null;
 var LICENCIA_AVISO = '';
 var LICENCIA_AVISO_TIPO = 'error';
+function licenciaClave(base){
+  return (typeof claveDeEspacio === 'function') ? claveDeEspacio(base, (typeof espacioActual === 'function') ? espacioActual() : '') : base;
+}
 var LICENCIA_ACCIONES_SALIDA = ['exportar-xlsx', 'exportar-ajustado', 'exportar-word', 'flujo-xlsx',
   'imprimir', 'cartera-exportar', 'cartera-exportar-todo'];
 
@@ -166,7 +169,7 @@ function licenciaLeerCodigos(){
   try {
     const local = accesoAlmacenLocal();
     if (!local) return [];
-    const raw = local.getItem(CLAVE_LICENCIAS);
+    const raw = local.getItem(licenciaClave(CLAVE_LICENCIAS));
     if (!raw) return [];
     const lista = JSON.parse(raw);
     return Array.isArray(lista) ? lista.filter(function(x){ return typeof x === 'string'; }) : [];
@@ -175,14 +178,14 @@ function licenciaLeerCodigos(){
 function licenciaGuardarCodigos(codigos){
   try {
     const local = accesoAlmacenLocal();
-    if (local) local.setItem(CLAVE_LICENCIAS, JSON.stringify(codigos));
+    if (local) local.setItem(licenciaClave(CLAVE_LICENCIAS), JSON.stringify(codigos));
   } catch (e) {}
 }
 function licenciaLeerMaestro(){
   try {
     const local = accesoAlmacenLocal();
     if (!local) return {estado:null, invalido:false};
-    const raw = local.getItem(CLAVE_MAESTRO_FIRMADO);
+    const raw = local.getItem(licenciaClave(CLAVE_MAESTRO_FIRMADO));
     if (!raw) return {estado:null, invalido:false};
     const store = JSON.parse(raw);
     if (!store || typeof store.code !== 'string' || !store.usuarioId) return {estado:null, invalido:true};
@@ -218,7 +221,7 @@ function licenciaIniciar(){
   const m = licenciaLeerMaestro();
   MAESTRO_FIRMADO = m.estado;
   if (m.invalido) {
-    try { const local = accesoAlmacenLocal(); if (local) local.removeItem(CLAVE_MAESTRO_FIRMADO); } catch (e) {}
+    try { const local = accesoAlmacenLocal(); if (local) local.removeItem(licenciaClave(CLAVE_MAESTRO_FIRMADO)); } catch (e) {}
   }
   if (typeof accesoAplicarMaestroFirmado === 'function'){
     accesoAplicarMaestroFirmado(MAESTRO_FIRMADO ? MAESTRO_FIRMADO.usuarioId : null);
@@ -303,7 +306,7 @@ function maestroActivar(codigo){
   try {
     const local = accesoAlmacenLocal();
     if (!local) return {ok:false, error:'Este navegador no permite guardar la credencial maestra.'};
-    local.setItem(CLAVE_MAESTRO_FIRMADO, JSON.stringify(store));
+    local.setItem(licenciaClave(CLAVE_MAESTRO_FIRMADO), JSON.stringify(store));
   } catch (e) { return {ok:false, error:'No se pudo guardar la credencial maestra.'}; }
   MAESTRO_FIRMADO = {payload:v.payload, code:store.code, usuarioId:u.id, usuario:u.usuario,
     titular:v.payload.titular || u.nombre || 'Alejandro Carnevali'};

@@ -6,7 +6,7 @@ Flujo de tres fases · formularios de trabajo · verificación de resultados
 | Dato | Valor |
 |---|---|
 | Producto | REME (`reme.html`) |
-| Versión del motor | 1.14.0 |
+| Versión del motor | 1.15.0 |
 | Autor | Alejandro Carnevali |
 | Marco | VEN-NIF PYME; NIIF para las PYMES (versión 2015); BA VEN-NIF vigentes; Sección 31 «Hiperinflación»; NIC 29 como referencia de reexpresión; NISR 4410 para el informe de preparación |
 | Alcance | Reexpresión de estados financieros, REME, comparativos, notas y alertas |
@@ -88,11 +88,10 @@ desde el archivo `.xls/.xlsx` que publica el BCV.
 1. Doble clic en `abrir-reme.cmd` o en `reme.html`.
 2. La primera vez cree la **cuenta administradora**. El perfil **master** no se hereda: se
    activa con una credencial firmada por Alejandro Carnevali en **Licencias**.
-3. Entre con su usuario. El sistema arranca con el **caso demostración**: Comercializadora
-   Andina, ejercicios 2017–2020, 11 activos de propiedad, planta y equipo, 7 movimientos de
-   patrimonio y una serie mensual del INPC.
-4. Recorra las pestañas y el **Flujo de reexpresión** para ver el sistema funcionando con
-   cifras conocidas.
+3. Entre con su usuario. Cada cuenta nueva arranca con una **cartera limpia**: una entidad en
+   blanco, sin empresas, licencias ni pedidos de otras cuentas. Si quiere ver el ejemplo,
+   use **Restaurar caso demostración** (Comercializadora Andina, 2017–2020).
+4. Recorra las pestañas y el **Flujo de reexpresión** con el caso demostración si lo cargó.
 5. Para datos reales: **Cartera y carga masiva → Empezar en blanco** o **Nueva entidad**.
 
 ### 2.3 Acceso local y usuarios
@@ -102,7 +101,10 @@ El acceso se administra en la pestaña **Acceso y usuarios**. El primer usuario 
 **master** se activa con una credencial firmada por el autor en **Licencias**; no se hereda
 del primer usuario. En la pantalla de ingreso, **Crear cuenta** permite que un visitante se
 registre con su nombre, apellidos, correo y contraseña; el alta pública crea un perfil
-**Contador** y no un administrador ni un master.
+**Contador** y no un administrador ni un master. Cada usuario nuevo —por registro público o
+creado por un administrador— arranca con su **propia cartera limpia**, sin empresas,
+licencias, credencial maestra ni pedidos de otras cuentas. La cuenta administradora original
+conserva su cartera.
 
 | Rol | Puede |
 |---|---|

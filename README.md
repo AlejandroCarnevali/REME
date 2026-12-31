@@ -33,9 +33,10 @@ esta página, está en [`MANUAL.md`](MANUAL.md).
 2. La primera vez cree la **cuenta administradora** con nombre, usuario o correo y una
    contraseña de al menos 8 caracteres con un número. El perfil **master** no se hereda: se
    activa después con una credencial firmada por Alejandro Carnevali en **Licencias**.
-3. Entre con su usuario. El sistema arranca con el **caso demostración** del bosquejo
-   (Comercializadora Andina, 2017–2020, 11 activos de PPE, 7 movimientos de patrimonio y una
-   serie mensual de INPC). Todos los controles están en verde.
+3. Entre con su usuario. Cada cuenta nueva arranca con una **cartera limpia** (una entidad en
+   blanco) y no hereda empresas, licencias ni pedidos de otras cuentas. Si quiere ver el
+   ejemplo, use **Restaurar caso demostración** (Comercializadora Andina, 2017–2020) en
+   **Cartera y carga masiva**.
 4. Para datos reales:
    - **Cartera y carga masiva → Empezar en blanco** o **Nueva entidad**.
    - Cargue la serie del índice: en **Índices INPC**, use **Cargar archivo .xls/.xlsx** en la
@@ -562,18 +563,22 @@ ocho diapositivas 1080 × 1350, texto para Instagram y ZIP de descarga.
 
 ```powershell
 cd C:\Users\aleja\Desktop\REA\reme
-& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-reme.mjs        # 153 pruebas
+& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-reme.mjs        # 154 pruebas
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-licencias.mjs  # 19 pruebas
-& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-landing.mjs    # 11 pruebas
+& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-landing.mjs    # 12 pruebas
 ```
 
-**153 pruebas** que cubren:
+**154 pruebas** que cubren:
 
 - Estructura del archivo (un script, sin dependencias externas, metadatos, impresión).
 - **Acceso local**: creación de una cuenta administradora (sin master automático), ingreso,
   rechazo de claves, bloqueo, usuarios con roles, **registro público con nombre, apellidos,
   correo y contraseña**, credencial maestra firmada, permisos de consulta, contraseñas con
   PBKDF2-HMAC-SHA256 verificadas contra `node:crypto` y una tolerancia de cuadre de 0,09.
+- **Aislamiento por cuenta**: cada registro o alta de usuario arranca con su propia cartera
+  limpia, sin licencias, master ni pedidos del administrador. La cartera, las licencias, la
+  credencial maestra y los pedidos se guardan por espacio de trabajo; el administrador
+  original conserva los suyos.
 - **Licencias**: firma ECDSA P-256 verificada con un par de claves efímero, activación por
   RIF/ejercicio, rechazo de códigos alterados, vista del resultado sin licencia, bloqueo de
   impresión y descargas sin licencia, desbloqueo con licencia válida y exención del master
@@ -667,9 +672,10 @@ secuencia 3.1–3.3 / 4.1–4.20. La captura queda en
 `pruebas/informe-word.png`. Las capturas de la **ficha de cálculo** en el sistema y en el
 informe quedan en `capturas/calculo-reme.png` y `capturas/informe-calculo-reme.png`.
 
-La landing (`index.html`) se audita con `node auditoria/auditar-landing.mjs` (11/11): HTML
-completo, estático y sin recursos remotos, marca y secciones, capturas locales con texto
-alternativo, contacto telefónico y de WhatsApp, y plugin flotante con mensaje precargado,
+La landing (`index.html`) se audita con `node auditoria/auditar-landing.mjs` (12/12): HTML
+completo, estático y sin recursos remotos, marca y secciones, **precios** (prueba gratuita,
+USD 40 y pack de USD 90), capturas locales con texto alternativo, contacto telefónico y de
+WhatsApp, y plugin flotante con mensaje precargado,
 posición fija, accesibilidad, adaptación móvil y ocultamiento al imprimir.
 
 Para regenerar el archivo único después de editar las fuentes:
@@ -725,9 +731,9 @@ reme/
 │  ├─ 17-licencias-ordenes.js     ← órdenes de pago, polling y entitlements remotos
 │  └─ plantilla.html
 ├─ marca/                         ← logo financiero, icono y perfil de Instagram
-├─ auditoria/auditar-reme.mjs     ← 153 pruebas del sistema
+├─ auditoria/auditar-reme.mjs     ← 154 pruebas del sistema
 ├─ auditoria/auditar-licencias.mjs ← 19 pruebas del backend de órdenes
-├─ auditoria/auditar-landing.mjs  ← 11 pruebas de la landing
+├─ auditoria/auditar-landing.mjs  ← 12 pruebas de la landing
 ├─ pruebas/                       ← formato de recolección, histórico y ajustado objetivo, XLS del BCV y capturas
 ├─ salida/                        ← XLSX, PDF y Word de ejemplo
 └─ capturas/                      ← verificación en Chrome real

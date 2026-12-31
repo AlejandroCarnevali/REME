@@ -14,37 +14,88 @@ function idEntidadNueva(){
   return 'e' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
 }
 
-function cargarCartera(){
+function espacioPrincipal(){
+  if (typeof accesoAsegurar === 'function') accesoAsegurar();
+  return (typeof ACCESO !== 'undefined' && ACCESO && ACCESO.espacio) ? String(ACCESO.espacio) : '';
+}
+function espacioActual(){
+  if (typeof accesoAsegurar === 'function') accesoAsegurar();
+  const u = (typeof accesoUsuarioActual === 'function') ? accesoUsuarioActual() : null;
+  return u ? String(u.workspace || '') : '';
+}
+function claveDeEspacio(base, espacio){
+  return espacio ? base + '.' + espacio : base;
+}
+function carteraClave(espacio){
+  return claveDeEspacio(CLAVE_CARTERA, espacio === undefined ? espacioActual() : espacio);
+}
+function carteraBlanca(){
+  return {v:2, activa:'e1', entidades:[{id:'e1', estado:estadoNuevo()}], bcv:bcvPorDefecto()};
+}
+function carteraSembrarBlanca(espacio){
+  if (!espacio) return;
   try {
-    const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem(CLAVE_CARTERA) : null;
-    if (raw){
-      const c = JSON.parse(raw);
-      if (c && Array.isArray(c.entidades) && c.entidades.length){
-        const entidades = c.entidades.filter(function(x){ return x && x.estado; })
-          .map(function(x){ return {id: String(x.id || idEntidadNueva()), estado: normalizarEstado(x.estado)}; });
-        if (entidades.length){
-          return {
-            v:2,
-            activa: entidades.some(function(x){ return x.id === c.activa; }) ? c.activa : entidades[0].id,
-            entidades: entidades,
-            bcv: Object.assign(bcvPorDefecto(), c.bcv || {})
-          };
+    if (typeof localStorage !== 'undefined') localStorage.setItem(claveDeEspacio(CLAVE_CARTERA, espacio), JSON.stringify(carteraBlanca()));
+  } catch (e) {}
+}
+function datosMigrarEspacio(espacio){
+  if (!espacio || typeof localStorage === 'undefined') return;
+  const pares = [
+    'ajuste31.cartera.v2',
+    'ajuste31.licencias.v1',
+    'ajuste31.maestro.v1',
+    'reme.licencia.orden.activa.v1',
+    'reme.licencia.entitlements.v1'
+  ];
+  try {
+    for (let i = 0; i < pares.length; i++){
+      const base = pares[i], destino = claveDeEspacio(base, espacio);
+      if (!localStorage.getItem(destino)){
+        const raw = localStorage.getItem(base);
+        if (raw) localStorage.setItem(destino, raw);
+      }
+    }
+  } catch (e) {}
+}
+
+function cargarCartera(){
+  const espacio = espacioActual();
+  const principal = espacioPrincipal();
+  const esPrincipal = !espacio || espacio === principal;
+  const claves = espacio ? [claveDeEspacio(CLAVE_CARTERA, espacio)] : [CLAVE_CARTERA];
+  for (let i = 0; i < claves.length; i++){
+    try {
+      const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem(claves[i]) : null;
+      if (raw){
+        const c = JSON.parse(raw);
+        if (c && Array.isArray(c.entidades) && c.entidades.length){
+          const entidades = c.entidades.filter(function(x){ return x && x.estado; })
+            .map(function(x){ return {id: String(x.id || idEntidadNueva()), estado: normalizarEstado(x.estado)}; });
+          if (entidades.length){
+            return {
+              v:2,
+              activa: entidades.some(function(x){ return x.id === c.activa; }) ? c.activa : entidades[0].id,
+              entidades: entidades,
+              bcv: Object.assign(bcvPorDefecto(), c.bcv || {})
+            };
+          }
         }
       }
-    }
-  } catch (e) { /* sigue */ }
+    } catch (e) { /* sigue */ }
+  }
 
-  try {
-    const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem('ajuste31.estado.v1') : null;
-    if (raw){
-      const est = normalizarEstado(JSON.parse(raw));
-      if (est && Array.isArray(est.cuentas)){
-        return {v:2, activa:'e1', entidades:[{id:'e1', estado:est}], bcv: bcvPorDefecto()};
+  if (esPrincipal){
+    try {
+      const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem('ajuste31.estado.v1') : null;
+      if (raw){
+        const est = normalizarEstado(JSON.parse(raw));
+        if (est && Array.isArray(est.cuentas)){
+          return {v:2, activa:'e1', entidades:[{id:'e1', estado:est}], bcv: bcvPorDefecto()};
+        }
       }
-    }
-  } catch (e) { /* sigue */ }
-
-  return {v:2, activa:'e1', entidades:[{id:'e1', estado:estadoDemo()}], bcv: bcvPorDefecto()};
+    } catch (e) { /* sigue */ }
+  }
+  return carteraBlanca();
 }
 
 function guardarCartera(){
@@ -54,7 +105,9 @@ function guardarCartera(){
     const act = entidadActiva();
     if (act && ESTADO) act.estado = ESTADO;
     if (typeof localStorage !== 'undefined'){
-      localStorage.setItem(CLAVE_CARTERA, JSON.stringify(CARTERA));
+      const espacio = espacioActual();
+      localStorage.setItem(claveDeEspacio(CLAVE_CARTERA, espacio), JSON.stringify(CARTERA));
+      if (!espacio || espacio === espacioPrincipal()) localStorage.setItem(CLAVE_CARTERA, JSON.stringify(CARTERA));
     }
   } catch (e) { /* sin cuota o modo privado */ }
 }

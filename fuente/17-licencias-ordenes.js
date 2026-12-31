@@ -83,9 +83,12 @@ function apiLicencias(ruta, opciones){
     });
   });
 }
+function ordenClave(base){
+  return (typeof claveDeEspacio === 'function') ? claveDeEspacio(base, (typeof espacioActual === 'function') ? espacioActual() : '') : base;
+}
 function ordenLeerActiva(){
   try {
-    const raw = localStorage.getItem(LIC_ORDEN_CLAVE);
+    const raw = localStorage.getItem(ordenClave(LIC_ORDEN_CLAVE));
     if (!raw) return null;
     const d = JSON.parse(raw);
     return d && d.id ? d : null;
@@ -93,19 +96,19 @@ function ordenLeerActiva(){
 }
 function ordenGuardarActiva(){
   try {
-    if (LIC_ORDEN_ACTIVA) localStorage.setItem(LIC_ORDEN_CLAVE, JSON.stringify(LIC_ORDEN_ACTIVA));
-    else localStorage.removeItem(LIC_ORDEN_CLAVE);
+    if (LIC_ORDEN_ACTIVA) localStorage.setItem(ordenClave(LIC_ORDEN_CLAVE), JSON.stringify(LIC_ORDEN_ACTIVA));
+    else localStorage.removeItem(ordenClave(LIC_ORDEN_CLAVE));
   } catch (e) {}
 }
 function ordenCargarEntitlementsCache(){
   try {
-    const raw = localStorage.getItem(LIC_ORDEN_ENT_CLAVE);
+    const raw = localStorage.getItem(ordenClave(LIC_ORDEN_ENT_CLAVE));
     const lista = raw ? JSON.parse(raw) : [];
     LIC_ORDEN_ENTITLEMENTS = Array.isArray(lista) ? lista.filter(function(x){ return x && x.rif && x.fiscal_year; }) : [];
   } catch (e) { LIC_ORDEN_ENTITLEMENTS = []; }
 }
 function ordenGuardarEntitlements(){
-  try { localStorage.setItem(LIC_ORDEN_ENT_CLAVE, JSON.stringify(LIC_ORDEN_ENTITLEMENTS.slice(0, 300))); } catch (e) {}
+  try { localStorage.setItem(ordenClave(LIC_ORDEN_ENT_CLAVE), JSON.stringify(LIC_ORDEN_ENTITLEMENTS.slice(0, 300))); } catch (e) {}
 }
 function ordenPuedeRenderizar(){
   return !(typeof sesionActiva === 'function' && !sesionActiva());
@@ -218,6 +221,18 @@ function ordenesLicenciaIniciar(){
   ordenCargarConfig();
   ordenCargarEntitlements();
   ordenIniciarPollSiPendiente();
+}
+function ordenesRecargarSesion(){
+  ordenDetenerPoll();
+  LIC_ORDEN_ACTIVA = ordenLeerActiva();
+  ordenCargarEntitlementsCache();
+  LIC_ORDEN_PLAN = 'single_year';
+  LIC_ORDEN_ANIO = 0;
+  LICENCIA_AVISO = '';
+  if (typeof fetch === 'function'){
+    ordenCargarEntitlements();
+    ordenIniciarPollSiPendiente();
+  }
 }
 function ordenEnviarReporte(){
   if (LIC_ORDEN_EN_CURSO) return Promise.resolve();
