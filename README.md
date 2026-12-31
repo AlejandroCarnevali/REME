@@ -149,13 +149,17 @@ ejercicio antes de mostrar el formulario.
   - `GET /api/licencias/entitlements?rif=...&anio=...`
   - `POST /api/licencias/ordenes` — crea la orden y notifica a Telegram.
   - `POST /api/licencias/prueba` — activa la prueba gratuita de 1 año (una por usuario/RIF).
-  - `GET /api/licencias/ordenes/{id}` — estado y, si está aprobada, entitlements.
-  - `GET /api/licencias/admin/trials` — lista las pruebas gratuitas (master).
-  - `POST /api/licencias/admin/telegram-test` — envía un mensaje de prueba al chat del
+  - `GET /api/licencias/orden?id=...` — estado y, si está aprobada, entitlements.
+  - `GET /api/licencias/admin-trials` — lista las pruebas gratuitas (master).
+  - `POST /api/licencias/admin-telegram-test` — envía un mensaje de prueba al chat del
     master (requiere credencial maestra) para verificar la conexión del bot.
-  - `GET /api/licencias/admin/orders`, `POST /api/licencias/admin/orders/{id}/approve` y
-    `POST /api/licencias/admin/orders/{id}/reject` — exigen `Authorization: Bearer` con
+  - `GET /api/licencias/admin-orders`, `POST /api/licencias/admin-approve?id=...` y
+    `POST /api/licencias/admin-reject?id=...` — exigen `Authorization: Bearer` con
     la credencial maestra firmada.
+  - Las rutas anidadas `GET /ordenes/{id}`, `GET /admin/orders`, `POST /admin/orders/{id}/approve`,
+    `POST /admin/orders/{id}/reject`, `GET /admin/trials` y `POST /admin/telegram-test` se
+    conservan para pruebas locales y compatibilidad. La app y el panel usan las rutas de un
+    segmento porque Vercel Functions no enrutó las anidadas en la prueba de producción.
 - El panel Master es `master.html`, servido en `/master/licencias`. Lee la credencial
   maestra activada en el mismo navegador o pide pegarla en el equipo donde se abra. El
   servidor verifica la firma ECDSA contra la clave pública, no confía en el cliente. Además
@@ -559,7 +563,7 @@ ocho diapositivas 1080 × 1350, texto para Instagram y ZIP de descarga.
 ```powershell
 cd C:\Users\aleja\Desktop\REA\reme
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-reme.mjs        # 153 pruebas
-& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-licencias.mjs  # 18 pruebas
+& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-licencias.mjs  # 19 pruebas
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-landing.mjs    # 11 pruebas
 ```
 
@@ -580,7 +584,7 @@ cd C:\Users\aleja\Desktop\REA\reme
 - **Tasa BCV**: el servicio `/api/tasa-bcv` consulta la fuente oficial con timeout, responde
   con CORS y cachea; la app guarda la última tasa, muestra el precio de USD 40 en bolívares y
   permite una tasa manual solo al administrador o master.
-- **Backend de órdenes (18 pruebas aparte, `auditar-licencias.mjs`)**: esquema
+- **Backend de órdenes (19 pruebas aparte, `auditar-licencias.mjs`)**: esquema
   `license_orders`, `entitlements` y `trial_grants`, orden anual y pack de 3 años desde
   cualquier año, tasa y monto congelados, Telegram con enlace al panel, comprobante
   duplicado, aprobación con credencial maestra, activación de 1 o 3 ejercicios, consulta de
@@ -722,7 +726,7 @@ reme/
 │  └─ plantilla.html
 ├─ marca/                         ← logo financiero, icono y perfil de Instagram
 ├─ auditoria/auditar-reme.mjs     ← 153 pruebas del sistema
-├─ auditoria/auditar-licencias.mjs ← 18 pruebas del backend de órdenes
+├─ auditoria/auditar-licencias.mjs ← 19 pruebas del backend de órdenes
 ├─ auditoria/auditar-landing.mjs  ← 11 pruebas de la landing
 ├─ pruebas/                       ← formato de recolección, histórico y ajustado objetivo, XLS del BCV y capturas
 ├─ salida/                        ← XLSX, PDF y Word de ejemplo

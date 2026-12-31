@@ -185,7 +185,7 @@ button,input,textarea{font:inherit}.oculto{display:none!important}
   }
   async function cargarPruebas(){
     try {
-      const datos = await api('/admin/trials');
+      const datos = await api('/admin-trials');
       trials = datos.trials || [];
       pintarPruebas();
     } catch (error) { /* el lista de órdenes ya muestra el estado de la sesión */ }
@@ -194,7 +194,7 @@ button,input,textarea{font:inherit}.oculto{display:none!important}
     const b = $('btn-telegram');
     b.disabled = true; b.textContent = 'Enviando…';
     try {
-      const r = await api('/admin/telegram-test', { method:'POST', body:{} });
+      const r = await api('/admin-telegram-test', { method:'POST', body:{} });
       aviso('ok', 'Telegram conectado. Mensaje de prueba enviado' + (r.message_id ? ' (ID ' + r.message_id + ')' : '') + '.');
     } catch (error) {
       aviso('err', 'No se pudo enviar a Telegram: ' + error.message);
@@ -204,7 +204,7 @@ button,input,textarea{font:inherit}.oculto{display:none!important}
   }
   async function cargar(){
     try {
-      const datos = await api('/admin/orders' + (filtro ? '?status=' + encodeURIComponent(filtro) : ''));
+      const datos = await api('/admin-orders' + (filtro ? '?status=' + encodeURIComponent(filtro) : ''));
       orders = datos.orders || [];
       mostrarPanel();
       aviso('', '');
@@ -222,7 +222,7 @@ button,input,textarea{font:inherit}.oculto{display:none!important}
     try {
       const boton = document.querySelector('[data-aprobar="' + CSS.escape(id) + '"]');
       if (boton){ boton.disabled = true; boton.textContent = 'Aprobando…'; }
-      const r = await api('/admin/orders/' + encodeURIComponent(id) + '/approve', { method:'POST', body:{} });
+      const r = await api('/admin-approve?id=' + encodeURIComponent(id), { method:'POST', body:{} });
       aviso('ok', 'Orden aprobada. Licencia activada para ' + (r.entitlements || []).map(function(e){ return e.fiscal_year; }).join(', ') + '.');
       await cargar();
     } catch (error) { aviso('err', error.message); }
@@ -239,7 +239,7 @@ button,input,textarea{font:inherit}.oculto{display:none!important}
     try {
       const boton = $('modal-rechazar');
       boton.disabled = true; boton.textContent = 'Rechazando…';
-      await api('/admin/orders/' + encodeURIComponent(ordenRechazar) + '/reject', { method:'POST', body:{ rejection_reason: motivo } });
+      await api('/admin-reject?id=' + encodeURIComponent(ordenRechazar), { method:'POST', body:{ rejection_reason: motivo } });
       $('modal-bg').classList.add('oculto');
       aviso('oro', 'Orden rechazada. El cliente verá el motivo en su pantalla de verificación.');
       await cargar();

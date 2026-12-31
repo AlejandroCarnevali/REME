@@ -103,7 +103,7 @@ export function crearManejador(opciones = {}) {
         const v = verificarCredencialMaestra(datos.token || '', process.env.REME_LICENSE_PUBLIC_KEY || null);
         return json(res, v.ok ? 200 : 401, { ok: v.ok, maestro: v.ok ? { titular: v.payload.titular || '', id: v.payload.id || '' } : null, error: v.ok ? null : v.error });
       }
-      if (metodo === 'POST' && ruta === '/admin/telegram-test') {
+      if (metodo === 'POST' && (ruta === '/admin/telegram-test' || ruta === '/admin-telegram-test')) {
         exigirMaestro(req);
         const r = await probarTelegram({ env, fetchImpl });
         return json(res, r.ok ? 200 : 502, { ok: r.ok, message_id: r.message_id || null, omitido: !!r.omitido, error: r.error || null });
@@ -123,6 +123,23 @@ export function crearManejador(opciones = {}) {
         const r = await crearPrueba(db, datos);
         return json(res, 201, { ok: true, ...r });
       }
+      if (metodo === 'GET' && ruta === '/orden') {
+        const id = query.get('id');
+        if (!id) throw new ErrorLicencia('Falta el identificador de la orden.');
+        const order = await obtenerOrden(db, id);
+        if (!order) throw new ErrorLicencia('La orden no existe.', 404);
+        let entitlements = [];
+        if (order.status === 'approved') {
+          const er = await db.execute({ sql: 'SELECT * FROM entitlements WHERE order_id = ? ORDER BY fiscal_year', args: [order.id] });
+          entitlements = er.rows.map((f) => ({
+            id: Number(f.id), order_id: f.order_id, user_id: f.user_id || null, rif: f.rif,
+            fiscal_year: Number(f.fiscal_year), plan_type: f.plan_type, status: f.status,
+            includes_comparative: Number(f.includes_comparative) === 1,
+            created_at: f.created_at, activated_at: f.activated_at || null, revoked_at: f.revoked_at || null
+          }));
+        }
+        return json(res, 200, { ok: true, order, entitlements });
+      }
       if (metodo === 'GET' && segmentos.length === 2 && segmentos[0] === 'ordenes') {
         const order = await obtenerOrden(db, segmentos[1]);
         if (!order) throw new ErrorLicencia('La orden no existe.', 404);
@@ -138,16 +155,31 @@ export function crearManejador(opciones = {}) {
         }
         return json(res, 200, { ok: true, order, entitlements });
       }
-      if (metodo === 'GET' && ruta === '/admin/orders') {
+      if (metodo === 'GET' && (ruta === '/admin/orders' || ruta === '/admin-orders')) {
         exigirMaestro(req);
         const status = query.get('status') || '';
         const orders = await listarOrdenes(db, { status });
         return json(res, 200, { ok: true, orders });
       }
-      if (metodo === 'GET' && ruta === '/admin/trials') {
+      if (metodo === 'GET' && (ruta === '/admin/trials' || ruta === '/admin-trials')) {
         exigirMaestro(req);
         const trials = await listarPruebas(db, { rif: query.get('rif') });
         return json(res, 200, { ok: true, trials });
+      }
+      if (metodo === 'POST' && ruta === '/admin-approve') {
+        const maestro = exigirMaestro(req);
+        const id = query.get('id');
+        if (!id) throw new ErrorLicencia('Falta el identificador de la orden.');
+        const r = await aprobarOrden(db, id, maestro);
+        return json(res, 200, { ok: true, ...r });
+      }
+      if (metodo === 'POST' && ruta === '/admin-reject') {
+        const maestro = exigirMaestro(req);
+        const id = query.get('id');
+        if (!id) throw new ErrorLicencia('Falta el identificador de la orden.');
+        const datos = await leerJson(req);
+        const r = await rechazarOrden(db, id, datos.rejection_reason || datos.motivo, maestro);
+        return json(res, 200, { ok: true, ...r });
       }
       if (metodo === 'POST' && segmentos.length === 4 && segmentos[0] === 'admin' && segmentos[1] === 'orders' && segmentos[3] === 'approve') {
         const maestro = exigirMaestro(req);

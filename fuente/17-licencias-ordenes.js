@@ -196,7 +196,7 @@ function ordenConsultarActiva(){
   const id = LIC_ORDEN_ACTIVA && LIC_ORDEN_ACTIVA.id;
   if (!id || LIC_ORDEN_EN_CURSO) return Promise.resolve();
   LIC_ORDEN_EN_CURSO = true;
-  return apiLicencias('/ordenes/' + encodeURIComponent(id)).then(function(d){
+  return apiLicencias('/orden?id=' + encodeURIComponent(id)).then(function(d){
     LIC_ORDEN_EN_CURSO = false;
     ordenAplicarEstado(d);
   }).catch(function(){

@@ -299,12 +299,30 @@ await prueba('El master puede enviar un mensaje de prueba a Telegram', async () 
   afirmar(cuerpo.text.includes('/master/licencias'), 'Enlace al panel');
 });
 
+await prueba('Las rutas alias de un solo segmento funcionan (necesarias en Vercel)', async () => {
+  const o = await llamar('GET', '/api/licencias/orden?id=' + orden1.id);
+  igual(o.status, 200, 'GET /orden');
+  igual(o.datos.order.id, orden1.id, 'Orden por query');
+  const sin = await llamar('GET', '/api/licencias/admin-orders');
+  igual(sin.status, 401, 'Admin-orders sin credencial');
+  const lista = await llamar('GET', '/api/licencias/admin-orders?status=approved', undefined, { Authorization: 'Bearer ' + master });
+  igual(lista.status, 200, 'GET /admin-orders');
+  const pruebas = await llamar('GET', '/api/licencias/admin-trials', undefined, { Authorization: 'Bearer ' + master });
+  igual(pruebas.status, 200, 'GET /admin-trials');
+  const aprobar = await llamar('POST', '/api/licencias/admin-approve?id=' + orden1.id, {}, { Authorization: 'Bearer ' + master });
+  igual(aprobar.status, 200, 'POST /admin-approve');
+  const rechazar = await llamar('POST', '/api/licencias/admin-reject?id=' + ordenRechazo.id, { rejection_reason: 'Motivo alias' }, { Authorization: 'Bearer ' + master });
+  igual(rechazar.status, 200, 'POST /admin-reject');
+  const telegram = await llamar('POST', '/api/licencias/admin-telegram-test', {}, { Authorization: 'Bearer ' + master });
+  igual(telegram.status, 200, 'POST /admin-telegram-test');
+});
+
 await prueba('El panel master y la ruta /master/licencias están publicados', () => {
   const panel = readFileSync(new URL('../master.html', import.meta.url), 'utf8');
   afirmar(panel.includes('Aprobar y Activar'), 'Botón Aprobar y Activar');
   afirmar(panel.includes('Rechazar'), 'Botón Rechazar');
-  afirmar(panel.includes('/admin/orders'), 'Consumo de la API master');
-  afirmar(panel.includes('/admin/trials'), 'Listado de pruebas gratuitas en el panel');
+  afirmar(panel.includes('/admin-orders'), 'Consumo de la API master');
+  afirmar(panel.includes('/admin-trials'), 'Listado de pruebas gratuitas en el panel');
   afirmar(panel.includes('Probar Telegram'), 'Botón de prueba de Telegram');
   afirmar(panel.includes('/master/licencias'), 'Ruta del panel');
   const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
