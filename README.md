@@ -151,6 +151,8 @@ ejercicio antes de mostrar el formulario.
   - `POST /api/licencias/prueba` — activa la prueba gratuita de 1 año (una por usuario/RIF).
   - `GET /api/licencias/ordenes/{id}` — estado y, si está aprobada, entitlements.
   - `GET /api/licencias/admin/trials` — lista las pruebas gratuitas (master).
+  - `POST /api/licencias/admin/telegram-test` — envía un mensaje de prueba al chat del
+    master (requiere credencial maestra) para verificar la conexión del bot.
   - `GET /api/licencias/admin/orders`, `POST /api/licencias/admin/orders/{id}/approve` y
     `POST /api/licencias/admin/orders/{id}/reject` — exigen `Authorization: Bearer` con
     la credencial maestra firmada.
@@ -158,7 +160,7 @@ ejercicio antes de mostrar el formulario.
   maestra activada en el mismo navegador o pide pegarla en el equipo donde se abra. El
   servidor verifica la firma ECDSA contra la clave pública, no confía en el cliente. Además
   de las órdenes, lista las pruebas gratuitas activadas (RIF, ejercicio, usuario, correo,
-  entidad y fecha).
+  entidad y fecha) y tiene el botón **Probar Telegram** para verificar el envío.
 - Telegram usa `POST https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage` con
   `TELEGRAM_ADMIN_CHAT_ID`. El mensaje incluye entidad, RIF, plan, método, banco,
   referencia, fecha, USD, tasa, Bs. y el enlace al panel. Si faltan las variables, la orden
@@ -557,7 +559,7 @@ ocho diapositivas 1080 × 1350, texto para Instagram y ZIP de descarga.
 ```powershell
 cd C:\Users\aleja\Desktop\REA\reme
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-reme.mjs        # 153 pruebas
-& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-licencias.mjs  # 17 pruebas
+& 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-licencias.mjs  # 18 pruebas
 & 'C:\Users\aleja\.dsh\runtimes\node-24.22.3\node.exe' auditoria/auditar-landing.mjs    # 11 pruebas
 ```
 
@@ -578,12 +580,13 @@ cd C:\Users\aleja\Desktop\REA\reme
 - **Tasa BCV**: el servicio `/api/tasa-bcv` consulta la fuente oficial con timeout, responde
   con CORS y cachea; la app guarda la última tasa, muestra el precio de USD 40 en bolívares y
   permite una tasa manual solo al administrador o master.
-- **Backend de órdenes (17 pruebas aparte, `auditar-licencias.mjs`)**: esquema
+- **Backend de órdenes (18 pruebas aparte, `auditar-licencias.mjs`)**: esquema
   `license_orders`, `entitlements` y `trial_grants`, orden anual y pack de 3 años desde
   cualquier año, tasa y monto congelados, Telegram con enlace al panel, comprobante
   duplicado, aprobación con credencial maestra, activación de 1 o 3 ejercicios, consulta de
   entitlements, prueba gratuita única por usuario/RIF, listado de pruebas, rechazo con motivo,
-  maestro falso rechazado y existencia del panel `/master/licencias`.
+  maestro falso rechazado, mensaje de prueba de Telegram y existencia del panel
+  `/master/licencias`.
 - **ESF comparativo**: totalización de activos (TOTAL ACTIVOS) en el ajustado y en el
   histórico, después de los activos no corrientes.
 - Arranque real del script en un contexto aislado con DOM mínimo.
@@ -719,7 +722,7 @@ reme/
 │  └─ plantilla.html
 ├─ marca/                         ← logo financiero, icono y perfil de Instagram
 ├─ auditoria/auditar-reme.mjs     ← 153 pruebas del sistema
-├─ auditoria/auditar-licencias.mjs ← 17 pruebas del backend de órdenes
+├─ auditoria/auditar-licencias.mjs ← 18 pruebas del backend de órdenes
 ├─ auditoria/auditar-landing.mjs  ← 11 pruebas de la landing
 ├─ pruebas/                       ← formato de recolección, histórico y ajustado objetivo, XLS del BCV y capturas
 ├─ salida/                        ← XLSX, PDF y Word de ejemplo

@@ -285,12 +285,27 @@ await prueba('El listado master filtra por estado', async () => {
   afirmar(r.datos.orders.every((o) => o.status === 'approved'), 'Solo aprobadas');
 });
 
+await prueba('El master puede enviar un mensaje de prueba a Telegram', async () => {
+  const sin = await llamar('POST', '/api/licencias/admin/telegram-test', {});
+  igual(sin.status, 401, 'Sin credencial');
+  llamadas.length = 0;
+  const r = await llamar('POST', '/api/licencias/admin/telegram-test', {}, { Authorization: 'Bearer ' + master });
+  igual(r.status, 200, 'Con credencial');
+  afirmar(r.datos.ok && r.datos.message_id === 42, 'Respuesta de Telegram');
+  const tg = llamadas.find((x) => x.url.includes('api.telegram.org'));
+  afirmar(tg, 'Debe llamar a Telegram');
+  const cuerpo = JSON.parse(tg.opciones.body);
+  afirmar(cuerpo.text.includes('Prueba de conexión REME'), 'Mensaje de prueba');
+  afirmar(cuerpo.text.includes('/master/licencias'), 'Enlace al panel');
+});
+
 await prueba('El panel master y la ruta /master/licencias están publicados', () => {
   const panel = readFileSync(new URL('../master.html', import.meta.url), 'utf8');
   afirmar(panel.includes('Aprobar y Activar'), 'Botón Aprobar y Activar');
   afirmar(panel.includes('Rechazar'), 'Botón Rechazar');
   afirmar(panel.includes('/admin/orders'), 'Consumo de la API master');
   afirmar(panel.includes('/admin/trials'), 'Listado de pruebas gratuitas en el panel');
+  afirmar(panel.includes('Probar Telegram'), 'Botón de prueba de Telegram');
   afirmar(panel.includes('/master/licencias'), 'Ruta del panel');
   const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
   afirmar(vercel.rewrites.some((r) => r.source === '/master/licencias' && r.destination === '/master.html'), 'Rewrite de /master/licencias');

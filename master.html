@@ -42,7 +42,7 @@ button,input,textarea{font:inherit}.oculto{display:none!important}
   </div>
 
   <div id="panel" class="oculto">
-    <div class="hero"><div><h2>Órdenes de licencia</h2><p>Coteje el comprobante contra el banco y apruebe para activar el ejercicio o los tres ejercicios consecutivos. Al aprobar, el cliente que está esperando se desbloquea automáticamente.</p></div><button class="btn mini" id="btn-recargar" type="button">Actualizar</button></div>
+    <div class="hero"><div><h2>Órdenes de licencia</h2><p>Coteje el comprobante contra el banco y apruebe para activar el ejercicio o los tres ejercicios consecutivos. Al aprobar, el cliente que está esperando se desbloquea automáticamente.</p></div><div class="acciones"><button class="btn mini" id="btn-telegram" type="button">Probar Telegram</button><button class="btn mini" id="btn-recargar" type="button">Actualizar</button></div></div>
     <div id="aviso" class="aviso oculto"></div>
     <div class="card">
       <div class="card-cab"><h3>Filtro</h3><div class="filtros" id="filtros">
@@ -190,6 +190,18 @@ button,input,textarea{font:inherit}.oculto{display:none!important}
       pintarPruebas();
     } catch (error) { /* el lista de órdenes ya muestra el estado de la sesión */ }
   }
+  async function probarTelegram(){
+    const b = $('btn-telegram');
+    b.disabled = true; b.textContent = 'Enviando…';
+    try {
+      const r = await api('/admin/telegram-test', { method:'POST', body:{} });
+      aviso('ok', 'Telegram conectado. Mensaje de prueba enviado' + (r.message_id ? ' (ID ' + r.message_id + ')' : '') + '.');
+    } catch (error) {
+      aviso('err', 'No se pudo enviar a Telegram: ' + error.message);
+    } finally {
+      b.disabled = false; b.textContent = 'Probar Telegram';
+    }
+  }
   async function cargar(){
     try {
       const datos = await api('/admin/orders' + (filtro ? '?status=' + encodeURIComponent(filtro) : ''));
@@ -243,6 +255,7 @@ button,input,textarea{font:inherit}.oculto{display:none!important}
   $('btn-entrar').addEventListener('click', entrar);
   $('token').addEventListener('keydown', function(e){ if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) entrar(); });
   $('btn-recargar').addEventListener('click', cargar);
+  $('btn-telegram').addEventListener('click', probarTelegram);
   $('btn-pruebas').addEventListener('click', cargarPruebas);
   $('btn-salir').addEventListener('click', function(){ guardarToken(''); mostrarLogin('Sesión del panel cerrada.'); });
   $('filtros').addEventListener('click', function(e){

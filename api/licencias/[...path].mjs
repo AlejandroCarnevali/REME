@@ -8,6 +8,7 @@ import {
 } from '../_lib/licencias-servicio.mjs';
 import { ErrorAutorizacion, exigirMaestro, verificarCredencialMaestra } from '../_lib/licencias-auth.mjs';
 import { obtenerDbLicencias } from '../_lib/licencias-db.mjs';
+import { probarTelegram } from '../_lib/telegram-licencias.mjs';
 
 const MAX_CUERPO = 64 * 1024;
 
@@ -101,6 +102,11 @@ export function crearManejador(opciones = {}) {
         const datos = await leerJson(req);
         const v = verificarCredencialMaestra(datos.token || '', process.env.REME_LICENSE_PUBLIC_KEY || null);
         return json(res, v.ok ? 200 : 401, { ok: v.ok, maestro: v.ok ? { titular: v.payload.titular || '', id: v.payload.id || '' } : null, error: v.ok ? null : v.error });
+      }
+      if (metodo === 'POST' && ruta === '/admin/telegram-test') {
+        exigirMaestro(req);
+        const r = await probarTelegram({ env, fetchImpl });
+        return json(res, r.ok ? 200 : 502, { ok: r.ok, message_id: r.message_id || null, omitido: !!r.omitido, error: r.error || null });
       }
       const db = opciones.db || await obtenerDbLicencias();
       if (metodo === 'GET' && ruta === '/entitlements') {

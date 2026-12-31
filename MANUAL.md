@@ -151,7 +151,8 @@ alerta de Telegram con el enlace al panel. Al aprobar, la licencia se activa sin
 Si se rechaza, el motivo se muestra al cliente y puede corregir y reenviar. La tasa BCV y el
 monto en Bs. quedan congelados en la orden. La **prueba gratuita** de 1 año se activa de
 inmediato y no requiere pago; se controla una vez por usuario y RIF. El panel Master está en
-`/master/licencias` y se protege con la credencial maestra firmada.
+`/master/licencias` y se protege con la credencial maestra firmada; el botón **Probar
+Telegram** envía un mensaje de prueba para confirmar que el bot está conectado.
 
 El **pago manual con código firmado** se conserva dentro de **¿Tienes un código manual de
 soporte?**: el autor genera con `herramientas/licencias-reme.mjs` un código para el RIF y el

@@ -40,15 +40,13 @@ export function mensajeTelegramPedido(order, baseUrl) {
   return lineas.join('\n');
 }
 
-export async function notificarTelegram(order, opciones = {}) {
+export async function enviarTelegram(texto, opciones = {}) {
   const env = opciones.env || process.env;
   const token = String(env.TELEGRAM_BOT_TOKEN || '').trim();
   const chat = String(env.TELEGRAM_ADMIN_CHAT_ID || '').trim();
   if (!token || !chat) return { ok: false, omitido: true, error: 'Faltan TELEGRAM_BOT_TOKEN o TELEGRAM_ADMIN_CHAT_ID.' };
   const fetchImpl = opciones.fetchImpl || globalThis.fetch;
   if (typeof fetchImpl !== 'function') return { ok: false, error: 'No hay fetch para enviar a Telegram.' };
-  const urlBase = String(env.REME_PUBLIC_URL || 'https://reme31.vercel.app').replace(/\/+$/, '');
-  const texto = mensajeTelegramPedido(order, urlBase);
   const control = new AbortController();
   const timer = setTimeout(() => control.abort(), 10000);
   try {
@@ -74,4 +72,18 @@ export async function notificarTelegram(order, opciones = {}) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function notificarTelegram(order, opciones = {}) {
+  const env = opciones.env || process.env;
+  const urlBase = String(env.REME_PUBLIC_URL || 'https://reme31.vercel.app').replace(/\/+$/, '');
+  return enviarTelegram(mensajeTelegramPedido(order, urlBase), opciones);
+}
+
+export async function probarTelegram(opciones = {}) {
+  const env = opciones.env || process.env;
+  const urlBase = String(env.REME_PUBLIC_URL || 'https://reme31.vercel.app').replace(/\/+$/, '');
+  const texto = '✅ <b>Prueba de conexión REME</b>\n\nEl bot de Telegram ya está conectado al panel Master.\n' +
+    '<a href="' + escaparHtml(urlBase + '/master/licencias') + '">Abrir panel Master</a>';
+  return enviarTelegram(texto, opciones);
 }
