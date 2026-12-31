@@ -98,7 +98,7 @@ await prueba('La configuración devuelve planes, banco de Pago Móvil, transfere
   igual(r.status, 200, 'HTTP');
   afirmar(r.datos.planes.some((p) => p.id === 'single_year' && p.amountUSD === 40), 'Plan anual');
   afirmar(r.datos.planes.some((p) => p.id === 'three_years' && p.amountUSD === 90), 'Plan de 3 años');
-  afirmar(r.datos.prueba && r.datos.prueba.amountUSD === 0 && r.datos.prueba.years === 1, 'Prueba gratuita de 1 año');
+  afirmar(r.datos.prueba && r.datos.prueba.amountUSD === 0 && r.datos.prueba.years === 1, 'Prueba gratuita 1 ejercicio económico comparativo');
   igual(r.datos.bancos.pago_movil.banco, 'Banco de Venezuela', 'Banco Pago Móvil');
   igual(r.datos.bancos.transferencia.cuenta, '0134-0000-00-0000000000', 'Cuenta transferencia');
   igual(r.datos.tasa.valor, 950.65, 'Tasa BCV');
@@ -204,7 +204,7 @@ await prueba('El pack de 3 ejercicios puede empezar en cualquier año (2022–20
   igual(a.datos.entitlements.map((e) => e.fiscal_year).join(','), '2022,2023,2024', 'Años del pack elegido');
 });
 
-await prueba('La prueba gratuita de 1 año se activa una sola vez por usuario y RIF', async () => {
+await prueba('La prueba gratuita 1 ejercicio económico comparativo se activa una sola vez por usuario y RIF', async () => {
   const r = await llamar('POST', '/api/licencias/prueba', {
     rif: 'J-11111111-1', fiscal_year: 2023, user_id: 'u-prueba', user_email: 'Prueba@Empresa.com',
     user_name: 'Usuario Prueba', entity_name: 'Empresa Prueba'

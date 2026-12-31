@@ -105,7 +105,7 @@ prueba('El contenido explica REME, las tres fases y el informe', () => {
 prueba('La sección de precios publica la prueba gratuita, USD 40 y el pack de USD 90', () => {
   contiene(html, 'id="precios"', 'Sección de precios');
   contiene(html, 'Prueba gratuita', 'Prueba gratuita');
-  contiene(html, '1 año de prueba', 'Año de prueba');
+  contiene(html, 'Prueba gratuita 1 ejercicio económico comparativo', 'Año de prueba');
   contiene(html, 'USD 0', 'Prueba sin costo');
   contiene(html, 'USD 40', 'Licencia anual');
   contiene(html, 'USD 90', 'Pack de 3 ejercicios');

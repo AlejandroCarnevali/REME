@@ -366,11 +366,11 @@ function vistaLicencias(estado, m){
     if (activa.remota){
       const esPrueba = activa.plan_type === 'trial';
       h += '<p><b>' + (esPrueba
-        ? 'Prueba gratuita de 1 año · ejercicio ' + escapar(String(activa.anio))
+        ? 'Prueba gratuita 1 ejercicio económico comparativo · ejercicio ' + escapar(String(activa.anio))
         : 'Licencia activa por orden aprobada · ejercicios ' + escapar((activa.anios || [activa.anio]).join(', '))) +
         ' · RIF ' + escapar(activa.rif) + '</b> habilitada.</p>' +
         '<p class="ayuda">' + (esPrueba
-          ? 'La prueba gratuita de 1 año ya está activa para este RIF y ejercicio. La descarga, impresión y exportación quedan habilitadas.'
+          ? 'La prueba gratuita 1 ejercicio económico comparativo ya está activa para este RIF y ejercicio. La descarga, impresión y exportación quedan habilitadas.'
           : 'El pago de la orden ' + escapar(activa.order_id || '') + ' fue verificado. La descarga, impresión y exportación de este ejercicio quedan habilitadas.') + '</p>';
     } else {
       const esSuscripcion = activa.tipo === 'SUSCRIPCION';
@@ -426,7 +426,7 @@ function vistaLicencias(estado, m){
     LIC_ORDEN_ENTITLEMENTS.slice().sort(function(a, b){ return Number(b.fiscal_year) - Number(a.fiscal_year); }).forEach(function(x){
       const esPrueba = x.plan_type === 'trial';
       h += '<tr><td class="mono">' + escapar(x.rif) + '</td><td>' + escapar(String(x.fiscal_year)) + '</td>' +
-        '<td>' + (esPrueba ? 'Prueba gratuita 1 año' : (x.plan_type === 'three_years' ? 'Pack 3 ejercicios' : 'Ejercicio único')) + '</td>' +
+        '<td>' + (esPrueba ? 'Prueba gratuita 1 ejercicio económico comparativo' : (x.plan_type === 'three_years' ? 'Pack 3 ejercicios' : 'Ejercicio único')) + '</td>' +
         '<td>' + (esPrueba ? 'Prueba' : 'Pago aprobado') + '</td><td>' + pill('Activo', 'ok') + '</td></tr>';
     });
     h += '</tbody></table></div></div></div>';

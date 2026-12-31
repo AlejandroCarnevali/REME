@@ -121,7 +121,7 @@ esta página, está en [`MANUAL.md`](MANUAL.md).
 ### 1.3 Órdenes de pago, Telegram y panel Master
 
 La pestaña **Licencias** muestra tres tarjetas: **Ejercicio único** (USD 40), **Pack 3
-ejercicios consecutivos** (USD 90, ahorro USD 30) y **Prueba gratuita de 1 año** (USD 0).
+ejercicios consecutivos** (USD 90, ahorro USD 30) y **Prueba gratuita 1 ejercicio económico comparativo** (USD 0).
 El cliente elige el año de inicio que necesite; no está limitado al ejercicio de
 presentación. El pack cubre tres ejercicios consecutivos desde ese año (por ejemplo
 2022–2024). La prueba gratuita cubre un ejercicio y su comparativo inmediato, se activa
@@ -149,7 +149,7 @@ ejercicio antes de mostrar el formulario.
   - `GET /api/licencias/config` — planes, bancos y tasa.
   - `GET /api/licencias/entitlements?rif=...&anio=...`
   - `POST /api/licencias/ordenes` — crea la orden y notifica a Telegram.
-  - `POST /api/licencias/prueba` — activa la prueba gratuita de 1 año (una por usuario/RIF).
+  - `POST /api/licencias/prueba` — activa la prueba gratuita 1 ejercicio económico comparativo (una por usuario/RIF).
   - `GET /api/licencias/orden?id=...` — estado y, si está aprobada, entitlements.
   - `GET /api/licencias/admin-trials` — lista las pruebas gratuitas (master).
   - `POST /api/licencias/admin-telegram-test` — envía un mensaje de prueba al chat del

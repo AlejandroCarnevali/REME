@@ -90,7 +90,7 @@ function vistaManual(estado, m){
     '<p>Cada <b>entidad/RIF</b> y <b>ejercicio de presentación</b> requiere una licencia de <b>USD 40</b>, o una ' +
     '<b>pack de USD 90 por 3 ejercicios consecutivos</b> del mismo RIF. El cliente elige el año de inicio que necesite: el pack cubre ' +
     'tres ejercicios consecutivos desde ese año (por ejemplo 2022–2024), no está limitado al ejercicio de presentación. También hay una ' +
-    '<b>prueba gratuita de 1 año</b> para todos los usuarios, una sola vez por usuario y RIF, que cubre un ejercicio y su comparativo. ' +
+    '<b>prueba gratuita 1 ejercicio económico comparativo</b> para todos los usuarios, una sola vez por usuario y RIF, que cubre un ejercicio y su comparativo. ' +
     'La licencia incluye el RIF y los años exactos; no sirve para otro RIF ni para presentar un ejercicio fuera del bloque. Cada año incluye su comparativo inmediato. ' +
     'Sin licencia se pueden descargar la plantilla, cargarla y <b>ver</b> el ajuste, los estados y las notas; quedan ' +
     'bloqueadas la impresión y las descargas del resultado. El pago en línea pide RIF, plan, método, banco emisor, últimos 6 dígitos de la ' +

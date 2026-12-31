@@ -6,7 +6,7 @@ Flujo de tres fases · formularios de trabajo · verificación de resultados
 | Dato | Valor |
 |---|---|
 | Producto | REME (`reme.html`) |
-| Versión del motor | 1.15.0 |
+| Versión del motor | 1.15.1 |
 | Autor | Alejandro Carnevali |
 | Marco | VEN-NIF PYME; NIIF para las PYMES (versión 2015); BA VEN-NIF vigentes; Sección 31 «Hiperinflación»; NIC 29 como referencia de reexpresión; NISR 4410 para el informe de preparación |
 | Alcance | Reexpresión de estados financieros, REME, comparativos, notas y alertas |
@@ -136,7 +136,7 @@ Cada **entidad/RIF** y **ejercicio de presentación** necesita una licencia de *
 puede comprar un **pack de USD 90 para 3 ejercicios consecutivos** del mismo RIF. El cliente
 elige el año de inicio que necesite; no está limitado al ejercicio de presentación. El pack
 cubre tres años consecutivos desde ese año (por ejemplo 2022–2024). También hay una
-**prueba gratuita de 1 año** para todos los usuarios: cubre un ejercicio y su comparativo
+**prueba gratuita 1 ejercicio económico comparativo** para todos los usuarios: cubre un ejercicio y su comparativo
 inmediato, se activa sin pago ni aprobación y es una sola vez por usuario y RIF. La licencia
 queda atada al RIF y a los años exactos: no sirve para otro RIF ni para un ejercicio fuera del
 bloque. Cada año incluye su comparativo inmediato. Sin licencia se pueden descargar la

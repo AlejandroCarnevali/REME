@@ -9,7 +9,7 @@ export const PLANES = {
 };
 export const METODOS = { pago_movil: 'Pago Móvil', transferencia: 'Transferencia' };
 export const ESTADOS = ['pending_verification', 'approved', 'rejected'];
-export const PRUEBA = { id: 'trial', amountUSD: 0, years: 1, label: 'Prueba gratuita de 1 año' };
+export const PRUEBA = { id: 'trial', amountUSD: 0, years: 1, label: 'Prueba gratuita 1 ejercicio económico comparativo' };
 
 export class ErrorLicencia extends Error {
   constructor(mensaje, status = 400, codigo = null) {
@@ -292,7 +292,7 @@ export async function crearPrueba(db, datos) {
   const userId = texto(datos.user_id, 120);
   const userKey = email || userId;
   if (!userKey) {
-    throw new ErrorLicencia('Inicie sesión con su correo para activar la prueba gratuita de 1 año.', 401, 'SESION_REQUERIDA');
+    throw new ErrorLicencia('Inicie sesión con su correo para activar la prueba gratuita 1 ejercicio económico comparativo.', 401, 'SESION_REQUERIDA');
   }
   const existente = await db.execute({
     sql: 'SELECT * FROM trial_grants WHERE user_key = ? OR rif = ? LIMIT 1',
@@ -301,8 +301,8 @@ export async function crearPrueba(db, datos) {
   if (existente.rows[0]) {
     const fila = existente.rows[0];
     const motivo = fila.rif === rif
-      ? 'La prueba gratuita de 1 año ya fue utilizada para este RIF.'
-      : 'Esta cuenta ya utilizó su prueba gratuita de 1 año.';
+      ? 'La prueba gratuita 1 ejercicio económico comparativo ya fue utilizada para este RIF.'
+      : 'Esta cuenta ya utilizó su prueba gratuita 1 ejercicio económico comparativo.';
     throw new ErrorLicencia(motivo, 409, 'PRUEBA_USADA');
   }
   const ahora = new Date().toISOString();
@@ -315,7 +315,7 @@ export async function crearPrueba(db, datos) {
     });
   } catch (error) {
     if (esErrorUnico(error)) {
-      throw new ErrorLicencia('La prueba gratuita de 1 año ya fue utilizada para este usuario o RIF.', 409, 'PRUEBA_USADA');
+      throw new ErrorLicencia('La prueba gratuita 1 ejercicio económico comparativo ya fue utilizada para este usuario o RIF.', 409, 'PRUEBA_USADA');
     }
     throw error;
   }

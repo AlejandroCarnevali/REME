@@ -58,7 +58,7 @@ function anioOrdenActual(){
 }
 function planOrdenActual(){
   const anio = anioOrdenActual();
-  if (LIC_ORDEN_PLAN === 'trial') return { id:'trial', usd:0, anios:[anio], label:'Prueba gratuita de 1 año' };
+  if (LIC_ORDEN_PLAN === 'trial') return { id:'trial', usd:0, anios:[anio], label:'Prueba gratuita 1 ejercicio económico comparativo' };
   if (LIC_ORDEN_PLAN === 'three_years') return { id:'three_years', usd:90, anios:[anio, anio + 1, anio + 2], label:'Pack 3 ejercicios consecutivos' };
   return { id:'single_year', usd:40, anios:[anio], label:'Ejercicio ' + (anio || '—') };
 }
@@ -285,7 +285,7 @@ function ordenSolicitarPrueba(){
     return Promise.resolve();
   }
   if (!u) {
-    LICENCIA_AVISO = 'Inicie sesión para activar la prueba gratuita de 1 año.';
+    LICENCIA_AVISO = 'Inicie sesión para activar la prueba gratuita 1 ejercicio económico comparativo.';
     LICENCIA_AVISO_TIPO = 'error';
     render();
     return Promise.resolve();
@@ -301,7 +301,7 @@ function ordenSolicitarPrueba(){
     }
   }).then(function(){
     LIC_ORDEN_EN_CURSO = false;
-    LICENCIA_AVISO = 'Prueba gratuita de 1 año activada para el ejercicio ' + anio + '.';
+    LICENCIA_AVISO = 'Prueba gratuita 1 ejercicio económico comparativo activada para el ejercicio ' + anio + '.';
     LICENCIA_AVISO_TIPO = 'ok';
     return ordenCargarEntitlements();
   }).then(function(){
@@ -361,7 +361,7 @@ function ordenTarjetaPlan(plan, tasa, seleccionado){
   const monto = tasa && plan.usd > 0 ? montoBsOrden(plan.usd, tasa.valor) : 0;
   const anios = es3 ? (plan.anios[0] + '–' + plan.anios[2]) : String(plan.anios[0] || '—');
   const tag = esPrueba ? 'PRUEBA GRATUITA' : (es3 ? 'AHORRAS USD 30.00' : 'UN EJERCICIO');
-  const titulo = esPrueba ? '1 año de prueba' : (es3 ? 'Pack 3 ejercicios consecutivos' : 'Ejercicio ' + anios);
+  const titulo = esPrueba ? 'Prueba gratuita 1 ejercicio económico comparativo' : (es3 ? 'Pack 3 ejercicios consecutivos' : 'Ejercicio ' + anios);
   const detalle = esPrueba
     ? 'Cubre el ejercicio ' + anios + ' y su comparativo inmediato. Una vez por usuario y RIF.'
     : (es3 ? 'Cubre ' + anios + ' (3 consecutivos) y su comparativo inmediato.' : 'Cubre ' + anios + ' y el comparativo inmediato');
@@ -450,7 +450,7 @@ function vistaOrdenPagoHTML(estado){
     ordenTarjetaPlan({ id:'trial', usd:0, anios:[anio], label:'Prueba gratuita' }, tasa, LIC_ORDEN_PLAN === 'trial') +
     '</div>';
   if (plan.id === 'trial') {
-    h += '<div class="nota ok"><b>Prueba gratuita de 1 año.</b> Cubre el ejercicio ' + escapar(String(anio)) + ' y su comparativo inmediato. Es una sola vez por usuario y RIF, no requiere pago y se activa de inmediato.</div>' +
+    h += '<div class="nota ok"><b>Prueba gratuita 1 ejercicio económico comparativo.</b> Cubre el ejercicio ' + escapar(String(anio)) + ' y su comparativo inmediato. Es una sola vez por usuario y RIF, no requiere pago y se activa de inmediato.</div>' +
       '<p><button class="btn primario" type="button" data-accion="orden-prueba">Activar mi año de prueba</button></p>' +
       '<p class="ayuda">Si esta cuenta o este RIF ya usaron la prueba gratuita, el sistema lo indicará y podrá comprar una licencia.</p>';
     h += '</div></div>';
